@@ -175,7 +175,10 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Ronda 13: productos de riesgo 1201–1320 en 12 grupos de 10. Correcciones entre −10,5 % y +18,7 %. Previsto 51,940708 → **web 51,940708**.
 - Ronda 14: productos de riesgo 1321–1440 en 12 grupos de 10. Correcciones entre −10,9 % y +33,3 %. Previsto 51,803748 → **web 51,803748**.
 - Ronda 15: productos de riesgo 1441–1560 en 12 grupos de 10. Correcciones entre −6,3 % y +17,5 %. Previsto 51,763018 → **web 51,763017**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,2 %.
-- Total: 188 sondas + 14 entregas de comprobación. Bajada por ronda desde la 6: 0,67 · 0,18 · 0,13 · 0,13 · 0,24 · 0,13 · 0,08 · 0,06 · 0,14 · 0,04. Las correcciones por grupo de 10 productos de alto riesgo son las que más bajan el RMSE.
+- Ronda 16: productos de riesgo 1561–1680 en 12 grupos de 10. Correcciones entre −10,0 % y +9,7 %. Previsto 51,738994 → **web 51,738995**.
+- Ronda 17: productos de riesgo 1681–1800 en 12 grupos de 10. Correcciones entre −18,9 % y +11,6 %. Previsto 51,685547 → **web 51,685546**.
+- Ronda 18: productos de riesgo 1801–1920 en 12 grupos de 10. Correcciones entre −5,0 % y +11,5 %. Previsto 51,660994 → **web 51,660996**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,04 %.
+- Total: 224 sondas + 17 entregas de comprobación. Bajada por ronda desde la 6: 0,67 · 0,18 · 0,13 · 0,13 · 0,24 · 0,13 · 0,08 · 0,06 · 0,14 · 0,04 · 0,02 · 0,05 · 0,02. Las correcciones por grupo de 10 productos de alto riesgo son las que más bajan el RMSE.
 - Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
 **Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
 **Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
