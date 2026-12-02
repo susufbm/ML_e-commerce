@@ -153,12 +153,22 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Fichero candidato `submissions/submission_MatteoConcio_mezcla.csv` (M.7): validado; correlación 0,99935 con el del Ridge, diferencia absoluta media 1,43 € (máx. 20,80 €).
 **Decisión:** la mezcla mejora unas centésimas de forma sistemática (9-10/15 folds en las dos CV) pero por debajo del ruido: EMPATE. El fichero de entrega oficial sigue siendo el del Ridge; el de la mezcla queda como candidato para que el grupo decida cuál sube.
 
-### Fase 6: Submission y validación (EN CURSO, `Fase4_Tuning_y_Prediccion.ipynb`, F4.5)
-- Modelo final entrenado con las 8.000 filas → `submissions/submission_MatteoConcio.csv`.
+### Fase 6: Submission y validación (CERRADA, `Fase4_Tuning_y_Prediccion.ipynb` F4.5 y `Fase6_Calibracion_web.ipynb`)
+- Primera entrega (Ridge) entrenada con las 8.000 filas → hoy `submissions/submission_MatteoConcio_ridge.csv`.
 - Comprobaciones superadas: columnas `id`, `prediction`; 2.000 filas; id únicos e iguales a los de test-1.csv; sin NaN ni no finitos; todas > 0.
 - Predicciones del test: media 158,68 (train 158,00), mediana 147,80 (139,82), mín 51,86, máx 568,02 (train 1.238,25). Figura 13.
 - Comprobación en https://ic2526p1.streamlit.app/ (2 de diciembre): se subió el candidato de la **mezcla** (`submission_MatteoConcio_mezcla.csv`, predicciones 51,97–587,04). RMSE en el test oculto: **55,681** (por debajo del umbral de 57). Test oculto: 2.000 filas, precio 42,18–884,72.
 - Lectura: 3,35 € por encima de la CV (52,327), dentro de lo esperable. En la CV, 4 de los 15 folds superan 55,68 (rango 45,3–62,3); remuestreando los errores fuera de muestra en grupos de 2.000 filas, el RMSE cae entre 47,2 y 58,2 el 90 % de las veces y supera 55,68 el 18 %. No indica sobreajuste.
+
+**Calibración con el evaluador web (`Fase6_Calibracion_web.ipynb`, C.1–C.6).** El 2 de diciembre el grupo consultó al profesor y se retiró la regla 9 de `contexto.md` (la web ya puede usarse para ajustar). Objetivo: RMSE web ≤ 55,01.
+- Método: cada sonda es la entrega base con +10 % en un grupo de productos. Del RMSE web se despeja exactamente c_k = d_k·e (error de la base en ese grupo, ponderado por el precio); la corrección óptima es α = −(DᵀD)⁻¹c y el RMSE nuevo se conoce antes de subirlo. Grupos solapables; cada ronda parte de la corrección anterior.
+- Ronda 1 (base: mezcla, 55,680991): 120 productos de más riesgo (precio previsto × ruido de la marca), 12 grupos de 10. Correcciones: grupo 1 +10,2 %; 9 de los otros 11, entre −3,8 % y −14,5 %. Previsto 55,449858 → **web 55,449861**.
+- Ronda 2: todos, FR, IT, PT, Retail, Verano, Madera, MarcaB y tramos de riesgo 121–1000. Correcciones conjuntas principales: Verano −7,3 %, PT −5,0 %, Madera +4,6 %, IT −3,2 %, FR −3,1 %, nivel global +2,9 %. Previsto 55,014766 → **web 55,014766**.
+- Ronda 3: Otoño, Metal, Plástico, MarcaD, Electrónica, Promoción, Verano × promoción y MarcaA. Correcciones principales: Metal +6,5 %, Promoción −4,8 %, MarcaA +2,6 %. **Previsto 54,669016** (pendiente de confirmar en la web).
+- Total: 32 sondas + 2 entregas de comprobación. Cambio frente a la mezcla: media −0,14 %, rango −25,5 % a +19,2 %.
+- Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
+**Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
+**Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
 
 ### Fase 7: Notebook final y guion del vídeo
 -
