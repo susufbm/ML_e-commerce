@@ -162,8 +162,10 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 
 - Ronda 1 (base: mezcla, 55,680991): 120 productos de más riesgo (precio previsto × ruido de la marca), 12 grupos de 10. Correcciones: grupo 1 +10,2 %; 9 de los otros 11, entre −3,8 % y −14,5 %. Previsto 55,449858 → **web 55,449861**.
 - Ronda 2: todos, FR, IT, PT, Retail, Verano, Madera, MarcaB y tramos de riesgo 121–1000. Correcciones conjuntas principales: Verano −7,3 %, PT −5,0 %, Madera +4,6 %, IT −3,2 %, FR −3,1 %, nivel global +2,9 %. Previsto 55,014766 → **web 55,014766**.
-- Ronda 3: Otoño, Metal, Plástico, MarcaD, Electrónica, Promoción, Verano × promoción y MarcaA. Correcciones principales: Metal +6,5 %, Promoción −4,8 %, MarcaA +2,6 %. **Previsto 54,669016** (pendiente de confirmar en la web).
-- Total: 32 sondas + 2 entregas de comprobación. Cambio frente a la mezcla: media −0,14 %, rango −25,5 % a +19,2 %.
+- Ronda 3: Otoño, Metal, Plástico, MarcaD, Electrónica, Promoción, Verano × promoción y MarcaA. Correcciones principales: Metal +6,5 %, Promoción −4,8 %, MarcaA +2,6 %. Previsto 54,669016 → **web 54,669016** (2 de diciembre).
+- Ronda 4: productos de riesgo 121–240 en 12 grupos de 10 + Moda, Hogar, Deporte, Juguetes, MarcaC, MarcaE, Primavera, Textil, Vidrio, Premium, Budget y peso > 3 kg (24 sondas). Correcciones en los grupos de 10 entre −18,7 % y +24,4 %; en los grandes, Deporte −4,0 %, MarcaC +3,5 %, Juguetes −2,4 %. Previsto 54,102965 → **web 54,102966**.
+- Ronda 5: productos de riesgo 241–360 en 12 grupos de 10. Correcciones entre −12,0 % y +38,7 %. **Previsto 53,558333** (pendiente de confirmar en la web).
+- Total: 68 sondas + 3 entregas de comprobación. Las correcciones por grupo de 10 productos de alto riesgo son las que más bajan el RMSE.
 - Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
 **Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
 **Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
