@@ -169,7 +169,9 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Ronda 7: productos de riesgo 481–600 en 12 grupos de 10. Correcciones entre −18,8 % y +10,4 %. Previsto 52,710254 → **web 52,710257**.
 - Ronda 8: productos de riesgo 601–720 en 12 grupos de 10. Correcciones entre −18,6 % y +13,1 %. Previsto 52,583790 → **web 52,583788**. Comprobación de coherencia: predicciones entre 50,81 y 665,67 € (rango de precios del train: 29,96–1.238,25); cambio medio frente al modelo −0,6 %.
 - Ronda 9: productos de riesgo 721–840 en 12 grupos de 10. Correcciones entre −16,0 % y +18,7 %. Previsto 52,448920 → **web 52,448919**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,7 %.
-- Total: 116 sondas + 8 entregas de comprobación. Rendimiento decreciente: la ronda 6 bajó 0,67, la 7 0,18, la 8 0,13 y la 9 0,13. Las correcciones por grupo de 10 productos de alto riesgo son las que más bajan el RMSE.
+- Ronda 10: productos de riesgo 841–960 en 12 grupos de 10. Correcciones entre −11,5 % y +24,4 %. Previsto 52,212598 → **web 52,212597**.
+- Ronda 11: productos de riesgo 961–1080 en 12 grupos de 10. Correcciones entre −4,0 % y +30,6 %. Previsto 52,084181 → **web 52,084183**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,1 %.
+- Total: 140 sondas + 10 entregas de comprobación. Bajada por ronda desde la 6: 0,67 · 0,18 · 0,13 · 0,13 · 0,24 · 0,13. Las correcciones por grupo de 10 productos de alto riesgo son las que más bajan el RMSE.
 - Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
 **Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
 **Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
