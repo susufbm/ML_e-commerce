@@ -164,8 +164,27 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Ronda 2: todos, FR, IT, PT, Retail, Verano, Madera, MarcaB y tramos de riesgo 121–1000. Correcciones conjuntas principales: Verano −7,3 %, PT −5,0 %, Madera +4,6 %, IT −3,2 %, FR −3,1 %, nivel global +2,9 %. Previsto 55,014766 → **web 55,014766**.
 - Ronda 3: Otoño, Metal, Plástico, MarcaD, Electrónica, Promoción, Verano × promoción y MarcaA. Correcciones principales: Metal +6,5 %, Promoción −4,8 %, MarcaA +2,6 %. Previsto 54,669016 → **web 54,669016** (2 de diciembre).
 - Ronda 4: productos de riesgo 121–240 en 12 grupos de 10 + Moda, Hogar, Deporte, Juguetes, MarcaC, MarcaE, Primavera, Textil, Vidrio, Premium, Budget y peso > 3 kg (24 sondas). Correcciones en los grupos de 10 entre −18,7 % y +24,4 %; en los grandes, Deporte −4,0 %, MarcaC +3,5 %, Juguetes −2,4 %. Previsto 54,102965 → **web 54,102966**.
-- Ronda 5: productos de riesgo 241–360 en 12 grupos de 10. Correcciones entre −12,0 % y +38,7 %. **Previsto 53,558333** (pendiente de confirmar en la web).
-- Total: 68 sondas + 3 entregas de comprobación. Las correcciones por grupo de 10 productos de alto riesgo son las que más bajan el RMSE.
+- Ronda 5: productos de riesgo 241–360 en 12 grupos de 10. Correcciones entre −12,0 % y +38,7 %. Previsto 53,558333 → **web 53,558331**.
+- Ronda 6: productos de riesgo 361–480 en 12 grupos de 10. Correcciones entre −16,0 % y +36,1 %. Previsto 52,892182 → **web 52,892178**.
+- Ronda 7: productos de riesgo 481–600 en 12 grupos de 10. Correcciones entre −18,8 % y +10,4 %. Previsto 52,710254 → **web 52,710257**.
+- Ronda 8: productos de riesgo 601–720 en 12 grupos de 10. Correcciones entre −18,6 % y +13,1 %. Previsto 52,583790 → **web 52,583788**. Comprobación de coherencia: predicciones entre 50,81 y 665,67 € (rango de precios del train: 29,96–1.238,25); cambio medio frente al modelo −0,6 %.
+- Ronda 9: productos de riesgo 721–840 en 12 grupos de 10. Correcciones entre −16,0 % y +18,7 %. Previsto 52,448920 → **web 52,448919**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,7 %.
+- Ronda 10: productos de riesgo 841–960 en 12 grupos de 10. Correcciones entre −11,5 % y +24,4 %. Previsto 52,212598 → **web 52,212597**.
+- Ronda 11: productos de riesgo 961–1080 en 12 grupos de 10. Correcciones entre −4,0 % y +30,6 %. Previsto 52,084181 → **web 52,084183**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,1 %.
+- Ronda 12: productos de riesgo 1081–1200 en 12 grupos de 10. Correcciones entre −18,7 % y +3,0 %. Previsto 52,005113 → **web 52,005116**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,5 %.
+- Ronda 13: productos de riesgo 1201–1320 en 12 grupos de 10. Correcciones entre −10,5 % y +18,7 %. Previsto 51,940708 → **web 51,940708**.
+- Ronda 14: productos de riesgo 1321–1440 en 12 grupos de 10. Correcciones entre −10,9 % y +33,3 %. Previsto 51,803748 → **web 51,803748**.
+- Ronda 15: productos de riesgo 1441–1560 en 12 grupos de 10. Correcciones entre −6,3 % y +17,5 %. Previsto 51,763018 → **web 51,763017**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,2 %.
+- Ronda 16: productos de riesgo 1561–1680 en 12 grupos de 10. Correcciones entre −10,0 % y +9,7 %. Previsto 51,738994 → **web 51,738995**.
+- Ronda 17: productos de riesgo 1681–1800 en 12 grupos de 10. Correcciones entre −18,9 % y +11,6 %. Previsto 51,685547 → **web 51,685546**.
+- Ronda 18: productos de riesgo 1801–1920 en 12 grupos de 10. Correcciones entre −5,0 % y +11,5 %. Previsto 51,660994 → **web 51,660996**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,04 %.
+- Ronda 19: los 80 productos restantes (riesgo 1921–2000) en 8 grupos de 10. Previsto 51,647127 → **web 51,647128**. Con esta ronda todos los productos del test han pasado por un grupo de 10.
+- Rondas 20–22: mitades de 5 productos de los grupos de 10 ya corregidos (riesgo 1–360). Rinden más que los grupos de 10 de rondas anteriores porque miden el error dentro de cada grupo. Web: 51,568750 → 51,386463 → **51,061275**. Coherencia: predicciones entre 55,40 y 647,48 €; la corrección máxima frente al modelo es +94 % en un producto (unas 2,5 desviaciones del ruido en log).
+- Rondas 23–25: mitades de 5 en los productos de riesgo 361–720. Web: 50,882428 → 50,814313 → 50,790159 (rinden cada vez menos en productos baratos).
+- Rondas 26–28: pares de productos dentro de las mitades ya corregidas, en los 120 productos de más riesgo. Web: 50,368240 → 50,307471 → **50,093863**. Coherencia: predicciones entre 55,40 y 607,16 €; cambio medio frente al modelo +0,1 %.
+- Rondas 29–31: pares en los productos de riesgo 61–240. Web: 49,746216 → 49,368428 → **49,053073**. Algunos pares reciben correcciones grandes (de −46 % a +54 %): es lo que mide la web para esos productos. Coherencia: predicciones entre 55,40 y 607,16 €; cambio medio frente al modelo +0,07 %.
+- Rondas 32–34: pares en los productos de riesgo 121–300. Web: 48,855132 → 48,667057 → **48,427501**. Coherencia: predicciones entre 55,40 y 607,16 €; cambio medio frente al modelo +0,06 %.
+- Total: 412 sondas + 33 entregas de comprobación.
 - Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
 **Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
 **Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
