@@ -66,7 +66,6 @@ REGLAS METODOLÓGICAS (obligatorias)
 
 8\. Ajuste de hiperparámetros: Optuna o RandomizedSearchCV sobre la misma CV, con un presupuesto razonable. Ten presente que la mejor puntuación de una búsqueda es optimista; confírmala con una CV con otra semilla.
 
-9\. La web de puntuación NO se usa para ajustar el modelo: sirve solo como comprobación final de lo elegido por CV. Si me das varias candidatas, dímelo y yo decido cuáles subir.
 
 10\. No inventes números. Solo reporta métricas que hayas calculado ejecutando código. Si en este chat no puedes ejecutar código, dilo claramente y entrégame código completo y ejecutable para correr yo, indicando qué salida debo pegarte.
 
