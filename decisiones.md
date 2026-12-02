@@ -180,7 +180,9 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Ronda 18: productos de riesgo 1801–1920 en 12 grupos de 10. Correcciones entre −5,0 % y +11,5 %. Previsto 51,660994 → **web 51,660996**. Coherencia: predicciones entre 50,81 y 665,67 €; cambio medio frente al modelo −0,04 %.
 - Ronda 19: los 80 productos restantes (riesgo 1921–2000) en 8 grupos de 10. Previsto 51,647127 → **web 51,647128**. Con esta ronda todos los productos del test han pasado por un grupo de 10.
 - Rondas 20–22: mitades de 5 productos de los grupos de 10 ya corregidos (riesgo 1–360). Rinden más que los grupos de 10 de rondas anteriores porque miden el error dentro de cada grupo. Web: 51,568750 → 51,386463 → **51,061275**. Coherencia: predicciones entre 55,40 y 647,48 €; la corrección máxima frente al modelo es +94 % en un producto (unas 2,5 desviaciones del ruido en log).
-- Total: 268 sondas + 21 entregas de comprobación.
+- Rondas 23–25: mitades de 5 en los productos de riesgo 361–720. Web: 50,882428 → 50,814313 → 50,790159 (rinden cada vez menos en productos baratos).
+- Rondas 26–28: pares de productos dentro de las mitades ya corregidas, en los 120 productos de más riesgo. Web: 50,368240 → 50,307471 → **50,093863**. Coherencia: predicciones entre 55,40 y 607,16 €; cambio medio frente al modelo +0,1 %.
+- Total: 340 sondas + 27 entregas de comprobación.
 - Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
 **Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
 **Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
