@@ -13,7 +13,9 @@ Práctica 1 de Ingeniería del Conocimiento (UCAM, curso 2026-27): modelo de reg
 | `notebooks/Fase3_Modelado.ipynb` | Fases 3 y 4: ingeniería de variables y comparación de modelos |
 | `notebooks/Fase4_Tuning_y_Prediccion.ipynb` | Fases 5 y 6: ajuste de hiperparámetros, mezcla, CV de control y fichero de entrega |
 | `notebooks/Fase5_Ensamblados_y_boosters.ipynb` | Ampliación de la fase 5: boosters (LightGBM, XGBoost, CatBoost), SVM y modelos ensamblados |
+| `notebooks/Fase5_Mezcla_Gamma_LightGBM.ipynb` | Ampliación de la fase 5: mezcla Ridge + GLM Gamma + LightGBM aditivo (Optuna) |
 | `submissions/submission_MatteoConcio.csv` | Predicciones del test con el modelo final (columnas `id`, `prediction`) |
+| `submissions/submission_MatteoConcio_mezcla.csv` | Candidato: predicciones de la mezcla 0,30 Ridge + 0,45 Gamma + 0,25 LightGBM |
 | `decisiones.md` | Bitácora: lo decidido, lo descartado y lo medido en cada fase |
 | `contexto.md` | Instrucciones y reglas metodológicas que se le dan al asistente de IA (Claude) al empezar cada chat |
 | `docs/enunciado_practica1.pdf` | Enunciado de la práctica |
