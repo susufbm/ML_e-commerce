@@ -144,10 +144,24 @@ Indicación del profesor: probar modelos ensamblados (mezcla de predicciones con
 **Descartado:** LightGBM, XGBoost, CatBoost, HGB y SVM como modelo final; mezclas de pesos fijos y aprendidos; conjunto completo de variables; ratio envío/peso; interacciones de categoría con marca y tier.
 **No probado:** búsqueda de hiperparámetros de boosters y SVM; stacking con metamodelo no lineal; mezcla en escala logarítmica; categóricas nativas.
 
-### Fase 6: Submission y validación (EN CURSO, `Fase4_Tuning_y_Prediccion.ipynb`, F4.5)
-- Modelo final entrenado con las 8.000 filas → `submissions/submission_MatteoConcio.csv`.
+**Cambio de modelo final: mezcla de tres modelos (`Fase6_Mezcla_final_y_Prediccion.ipynb`, M.1–M.6)**
+Las mezclas de la ampliación anterior combinaban el modelo final con modelos peores que fallaban en los mismos productos. Aquí se mezclan tres modelos de calidad parecida y sesgos distintos. Mismas particiones (huella `0589e8baabcf`) y variables de la Fase 4 más `verano_promo`. Entorno: scikit-learn 1.9.1, LightGBM 4.7.0. Diferencias emparejadas frente al modelo anterior (52,374).
+- Ruido (M.1): la desviación del residuo en log depende de la marca (MarcaE 0,215 a MarcaB 0,331; Budget 0,221, Media 0,255, Premium 0,320). Por quintiles de peso, envío y margen es constante (0,256–0,277); baja algo con el descuento (0,286 → 0,247).
+- Duan por grupo (M.2): por marca -0,034 ± 0,094 (12/15); por categoría +0,005 ± 0,013; por canal +0,001 ± 0,007. EMPATE.
+- Interacciones entre categóricas (M.3): 376 celdas; por azar se espera 1,0 con |t| > 3 y hay 5. Verano × promoción: residuo +0,023, t = +2,9. Variable `verano_promo` en el Ridge: -0,039 ± 0,075 (10/15), EMPATE.
+- Componentes (M.4): A = Ridge log + splines + `verano_promo` + Duan por marca, 52,301 (-0,073 ± 0,087, 12/15). B = GLM Gamma con enlace log, splines de 7 nodos, alpha 0,001, predice euros sin corrección, 52,301 (-0,074 ± 0,172, 11/15). C = LightGBM de un corte por árbol (aditivo) sobre log(precio), media de 5 semillas, Duan por marca, 52,482 (+0,108 ± 0,298, 4/15). EMPATE los tres. Correlación de errores: A-B 0,999; A-C 0,992; B-C 0,991.
+- Mezclas (M.5): A + B + C a partes iguales 52,249 (-0,126 ± 0,126, 11/15), en el límite del criterio; por repetición -0,146, -0,133, -0,098. 0,50/0,25/0,25: -0,123 ± 0,111. 0,70 A + 0,30 C: -0,110 ± 0,120. 0,50 A + 0,50 B: -0,089 ± 0,111. Pesos aprendidos fuera del fold (medias 0,20/0,51/0,29): -0,092 ± 0,139.
+- CV de control (M.6, huella `4156694060de`): mezcla a partes iguales 52,201 frente a 52,317 (-0,116 ± 0,152, 10/15); por repetición -0,104, -0,158, -0,085. A -0,052 ± 0,097; B -0,083 ± 0,179; C +0,163 ± 0,389.
+**Decisión:** el modelo final pasa a ser la mezcla a partes iguales de A, B y C (RMSE CV 52,249; control 52,201). Motivos: responde a la indicación del profesor de entregar un ensamblado, y su mejora es pequeña pero negativa en las seis repeticiones. Partes iguales porque no hay ningún peso que ajustar. La mejora no supera con claridad el criterio del grupo (media igual a la desviación): se adopta sabiéndolo.
+**Descartado:** Duan por categoría o canal; pesos aprendidos; elegir 0,50/0,25/0,25 a posteriori por superar el criterio (sería ajustar los pesos mirando el resultado).
+**No probado:** otras semillas o más repeticiones de la CV.
+
+### Fase 6: Submission y validación (EN CURSO, `Fase6_Mezcla_final_y_Prediccion.ipynb`, M.7; versión anterior en `Fase4_Tuning_y_Prediccion.ipynb`, F4.5)
+- Modelo final (mezcla A + B + C) entrenado con las 8.000 filas → `submissions/submission_JesusFernandez.csv`. Factores de Duan por marca del componente A: MarcaA 1,0493; MarcaB 1,0592; MarcaC 1,0354; MarcaD 1,0321; MarcaE 1,0230; MarcaF 1,0285.
+- Versión anterior (Ridge solo, Fase 5): `submissions/submission_MatteoConcio.csv`.
 - Comprobaciones superadas: columnas `id`, `prediction`; 2.000 filas; id únicos e iguales a los de test-1.csv; sin NaN ni no finitos; todas > 0.
-- Predicciones del test: media 158,68 (train 158,00), mediana 147,80 (139,82), mín 51,86, máx 568,02 (train 1.238,25). Figura 13.
+- Predicciones del test (mezcla): media 158,74 (train 158,00), mediana 148,31 (139,82), mín 52,60, máx 593,30 (train 1.238,25). RMSE entre componentes en test: A-B 2,18; A-C 5,70; B-C 5,99.
+- Predicciones del test (versión anterior): media 158,68, mediana 147,80, mín 51,86, máx 568,02. Figura 13.
 - Pendiente: comprobación única en https://ic2526p1.streamlit.app/ y anotar aquí el RMSE obtenido.
 
 ### Fase 7: Notebook final y guion del vídeo
