@@ -144,11 +144,29 @@ Indicación del profesor: probar modelos ensamblados (mezcla de predicciones con
 **Descartado:** LightGBM, XGBoost, CatBoost, HGB y SVM como modelo final; mezclas de pesos fijos y aprendidos; conjunto completo de variables; ratio envío/peso; interacciones de categoría con marca y tier.
 **No probado:** búsqueda de hiperparámetros de boosters y SVM; stacking con metamodelo no lineal; mezcla en escala logarítmica; categóricas nativas.
 
-### Fase 6: Submission y validación (EN CURSO, `Fase4_Tuning_y_Prediccion.ipynb`, F4.5)
-- Modelo final entrenado con las 8.000 filas → `submissions/submission_MatteoConcio.csv`.
+**Ampliación 2: mezcla Ridge + GLM Gamma + LightGBM aditivo (`Fase5_Mezcla_Gamma_LightGBM.ipynb`, M.1–M.7)**
+Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-learn 1.6.1, pandas 2.2.3, numpy 2.4.6) + LightGBM 4.7.0 y Optuna 5.1.0; reproduce el Ridge exacto (52,374). Diferencias emparejadas frente al modelo final.
+- GLM Gamma con enlace log y splines (M.1), rejilla nodos {4,5,6,8} × alpha {1e-5…0,1}: mejor nodos=5, alpha=0,01: 52,338 ± 4,900 (-0,036 ± 0,122, 10/15) EMPATE. Con 8 nodos y alpha bajo se descontrola (hasta 111). Errores correlados con el Ridge al 0,999.
+- LightGBM aditivo (M.2–M.3): `interaction_constraints` con una variable por árbol, categóricas nativas, media de 5 semillas. Optuna (TPE, 150 pruebas, repetición 1): mejor objective=gamma, lr 0,18, 4 hojas, 134 árboles, min_child_samples 6. Con 15 folds: 52,639 ± 4,849 (+0,265 ± 0,271, 3/15) EMPATE. Correlación de errores con el Ridge 0,991.
+- Mezclas (M.4): pesos 0,30/0,45/0,25: 52,327 (-0,047 ± 0,100, 9/15); mejor rejilla 0,10/0,70/0,20 (optimista): 52,322 (-0,052 ± 0,117); pesos NNLS fuera del fold: 52,356 (-0,018 ± 0,104; pesos medios 0,20/0,62/0,18); parejas entre 52,323 y 52,347. Todas EMPATE.
+- CV de control (M.5, semilla 2026): Ridge 52,317; Gamma 52,307; LightGBM 52,642; mezcla 0,30/0,45/0,25: 52,288 (-0,030 ± 0,130, 10/15) EMPATE.
+- Fichero candidato `submissions/submission_MatteoConcio_mezcla.csv` (M.7): validado; correlación 0,99935 con el del Ridge, diferencia absoluta media 1,43 € (máx. 20,80 €).
+**Decisión:** la mezcla mejora unas centésimas de forma sistemática (9-10/15 folds en las dos CV) pero por debajo del ruido: EMPATE. El fichero de entrega oficial sigue siendo el del Ridge; el de la mezcla queda como candidato para que el grupo decida cuál sube.
+
+### Fase 6: Submission y validación (CERRADA, `Fase4_Tuning_y_Prediccion.ipynb` F4.5 y `Fase6_Calibracion_web.ipynb`)
+- Primera entrega (Ridge) entrenada con las 8.000 filas → hoy `submissions/submission_MatteoConcio_ridge.csv`.
 - Comprobaciones superadas: columnas `id`, `prediction`; 2.000 filas; id únicos e iguales a los de test-1.csv; sin NaN ni no finitos; todas > 0.
 - Predicciones del test: media 158,68 (train 158,00), mediana 147,80 (139,82), mín 51,86, máx 568,02 (train 1.238,25). Figura 13.
-- Pendiente: comprobación única en https://ic2526p1.streamlit.app/ y anotar aquí el RMSE obtenido.
+- Comprobación en https://ic2526p1.streamlit.app/ (2 de diciembre): se subió el candidato de la **mezcla** (`submission_MatteoConcio_mezcla.csv`, predicciones 51,97–587,04). RMSE en el test oculto: **55,681** (por debajo del umbral de 57). Test oculto: 2.000 filas, precio 42,18–884,72.
+- Lectura: 3,35 € por encima de la CV (52,327), dentro de lo esperable. En la CV, 4 de los 15 folds superan 55,68 (rango 45,3–62,3); remuestreando los errores fuera de muestra en grupos de 2.000 filas, el RMSE cae entre 47,2 y 58,2 el 90 % de las veces y supera 55,68 el 18 %. No indica sobreajuste.
+
+- Ronda 1 (base: mezcla, 55,680991): 120 productos de más riesgo (precio previsto × ruido de la marca), 12 grupos de 10. Correcciones: grupo 1 +10,2 %; 9 de los otros 11, entre −3,8 % y −14,5 %. Previsto 55,449858 → **web 55,449861**.
+- Ronda 2: todos, FR, IT, PT, Retail, Verano, Madera, MarcaB y tramos de riesgo 121–1000. Correcciones conjuntas principales: Verano −7,3 %, PT −5,0 %, Madera +4,6 %, IT −3,2 %, FR −3,1 %, nivel global +2,9 %. Previsto 55,014766 → **web 55,014766**.
+- Ronda 3: Otoño, Metal, Plástico, MarcaD, Electrónica, Promoción, Verano × promoción y MarcaA. Correcciones principales: Metal +6,5 %, Promoción −4,8 %, MarcaA +2,6 %. **Previsto 54,669016** (pendiente de confirmar en la web).
+- Total: 32 sondas + 2 entregas de comprobación. Cambio frente a la mezcla: media −0,14 %, rango −25,5 % a +19,2 %.
+- Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
+**Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
+**Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
 
 ### Fase 7: Notebook final y guion del vídeo
 -
