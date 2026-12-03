@@ -176,10 +176,31 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 **Decisión:** se entrega el modelo final (`submissions/submission_MatteoConcio.csv`), elegido solo con validación cruzada sobre el train. El test no interviene en ninguna decisión; en la web solo se hace una comprobación del fichero ya elegido.
 **Descartado:** cambios de nodos y alpha; LightGBM con todas las variables o con interacciones; pesos aprendidos.
 
+**Comparación por algoritmo (3 de diciembre).** Todos con las mismas variables del modelo final (todas las categóricas; los lineales, también con la pendiente del peso por estación y categoría). Los boosters LightGBM y XGBoost, con objetivo gamma; CatBoost, HistGradientBoosting, Random Forest y SVM, sobre log(precio) con Duan por marca. Búsqueda en rejilla con la repetición 1 de la CV congelada (99 configuraciones, más una segunda ronda en los bordes de la rejilla); los mejores parámetros se confirman con los 15 folds. Después se entrena cada uno con las 8.000 filas y se sube una vez a la web, solo para verlo.
+
+| Modelo (mejores hiperparámetros) | CV 5×3 | Web |
+|---|---|---|
+| Mezcla final (entrega) | 52,173 | 55,624 |
+| GLM Gamma (alpha 0,01, 5 nodos) | 52,204 | 55,636 |
+| Ridge (alpha 3, 7 nodos) | 52,220 | 55,436 |
+| SVM RBF (C 5, gamma 0,002, epsilon 0,05) | 52,392 | 55,629 |
+| LightGBM (2 hojas, lr 0,02, 2.000 árboles) | 52,531 | 55,957 |
+| HistGradientBoosting (profundidad 1, lr 0,05, 1.000 iteraciones) | 52,655 | 56,068 |
+| CatBoost (profundidad 3, lr 0,03, 800 iteraciones, l2 10) | 52,705 | 55,789 |
+| XGBoost (profundidad 1, lr 0,02, 2.000 árboles) | 52,705 | 55,967 |
+| Random Forest (max_features 0,5, hoja mínima 5) | 54,516 | 57,327 |
+
+- La web ordena los modelos como la CV: lineales y SVM en 55,4–55,6; boosters en 55,8–56,1; Random Forest el último. La CV mide bien.
+- Los boosters eligen árboles de 1–2 divisiones con muchas iteraciones, es decir, un modelo aditivo. Coincide con lo medido antes: el precio se explica sumando efectos de cada variable, y las interacciones apenas aportan.
+- El Ridge solo empata con la mezcla en la CV (52,220 frente a 52,173). Su ventaja en la web (0,19) entra en el ruido de un test de 2.000 filas.
+- Ningún algoritmo baja de 55,4 en la web: el error que queda son los picos de precio, que no se pueden anticipar con las variables.
+**Decisión:** la entrega sigue siendo la mezcla final, elegida con la CV. No se cambia de modelo por el resultado de la web.
+
 ### Fase 7: Notebook final y guion del vídeo
 -
 
 ## 5. Descartado (con motivo)
+- XGBoost, CatBoost, HistGradientBoosting, Random Forest y SVM como modelo final (rejilla de 3 de diciembre): ninguno mejora a los lineales en la CV.
 - Eliminar outliers del train: el test tendrá casos parecidos; solo se reconsideraría si la CV demuestra mejora.
 - Eliminar filas con `material` faltante: el test también las tiene.
 - Usar `id` como predictora: es un identificador sin señal (corr -0,008).
