@@ -194,13 +194,40 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Los boosters eligen árboles de 1–2 divisiones con muchas iteraciones, es decir, un modelo aditivo. Coincide con lo medido antes: el precio se explica sumando efectos de cada variable, y las interacciones apenas aportan.
 - El Ridge solo empata con la mezcla en la CV (52,220 frente a 52,173). Su ventaja en la web (0,19) entra en el ruido de un test de 2.000 filas.
 - Ningún algoritmo baja de 55,4 en la web: el error que queda son los picos de precio, que no se pueden anticipar con las variables.
-**Decisión:** se entrega el **Ridge** (alpha 3, 7 nodos, todas las variables, pendiente del peso por estación y categoría, Duan por marca): `submissions/submission_MatteoConcio.csv`, reproducible con `Fase6_Modelo_final.ipynb`. En la CV empata con la mezcla nueva y con el GLM Gamma (control: 52,105 frente a 52,098 y 52,104); se elige por ser un único modelo, más simple de explicar, y el que dio menos error en la comprobación en la web (55,436).
+**Decisión (segunda):** se entrega el **Ridge** (alpha 3, 7 nodos, todas las variables, pendiente del peso por estación y categoría, Duan por marca): `submissions/submission_MatteoConcio.csv`, reproducible con `Fase6_Modelo_final.ipynb`. En la CV empata con la mezcla nueva y con el GLM Gamma (control: 52,105 frente a 52,098 y 52,104); se elige por ser un único modelo, más simple de explicar, y el que dio menos error en la comprobación en la web (55,436). Sustituida después por la combinación con la red neuronal (abajo).
 **Intentos de mejorar el Ridge (CV congelada, diferencias frente a él):** alpha {0,01–10} × nodos {5–10}: plano (mejor -0,019 ± 0,122); más nodos solo para el peso (8–15): mejor 10 nodos, -0,040 ± 0,121; Box-Cox en lugar de log (lambda 0,1–0,3, con la media de la distribución predictiva): peor (0,3: 52,365); pendientes extra (peso × marca, peso × material, envío × estación, margen × marca): entre -0,022 y 0,000. Mezclas con otros algoritmos: mejor Ridge 0,7 + LightGBM 0,3, -0,054 ± 0,154; Ridge + Gamma + SVM, -0,049 ± 0,155. Todo EMPATE. Los errores fuera de muestra de todos los modelos tienen correlación 0,986–0,998 con los del Ridge: fallan en los mismos productos, así que combinarlos no corrige nada.
+
+**Afinado y combinación con red neuronal (3 de diciembre).** Búsqueda paso a paso desde el Ridge: en cada paso se evalúan los cambios de un hiperparámetro con las dos CV juntas (30 folds), se elige el mejor y se comprueba una vez en la web.
+
+| Paso | Cambio | CV 30 folds | Web |
+|---|---|---|---|
+| Base | Ridge alpha 3, 7 nodos | 52,162 | 55,436 |
+| 1 | 10 nodos para el peso | 52,124 | 55,434 |
+| 2 | + pendiente del margen por marca | 52,098 | 55,452 (no mejora) |
+
+Después, otras familias y combinaciones sobre el Ridge del paso 1 (CV con 15 folds de la semilla 42):
+
+| Modelo | CV | Web |
+|---|---|---|
+| Ridge 0,5 + SVM 0,25 + LightGBM 0,25 | 52,095 (30 folds) | 55,489 |
+| Ridge 0,7 + SVM 0,3 | 52,161 | 55,434 |
+| Ridge con pesos por categoría × canal (parecido al test) + SVM | 52,159 (ponderada) | 55,464 |
+| Huber (épsilon 2) | 52,181 | 55,498 |
+| Huber 0,7 + SVM 0,3 | 52,165 | 55,476 |
+| Red neuronal MLP (32 neuronas, alpha 1, 3 semillas) | 52,404 | 55,327 |
+| **Ridge 0,7 + MLP 0,3** | **52,151** | **55,324** |
+
+- Medido sin subir a la web: ElasticNet con todas las pendientes numérica × categórica (36): 52,741; SVM sobre las variables del Ridge: 53,6; Ridge + LightGBM sobre los residuos: empate; Ridge con pesos adversarios: peor (52,193).
+- Validación adversaria train contra test: AUC 0,506 (0,497 con etiquetas al azar). No hay desplazamiento que corregir.
+- CV de control de Ridge 0,7 + MLP 0,3: 52,038 (Ridge solo 52,067; Ridge 0,7 + SVM 0,3, 52,032). Frente al Ridge, -0,029 ± 0,123 (semilla 42) y -0,030 ± 0,104 (control): EMPATE. Repartos entre 0,8/0,2 y 0,6/0,4 dan prácticamente lo mismo.
+- Fichero: predicciones 54,09–628,92 €; generado por `Fase6_Modelo_final.ipynb`. Coincide con el comprobado en la web salvo diferencias menores de 10⁻¹³ € en 210 filas (redondeo al leer un CSV intermedio); no cambia el RMSE.
+**Decisión:** se entrega **0,7 Ridge (paso 1) + 0,3 MLP**. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,324). Parte de su ventaja en la web (0,11) es variación del test: en la CV la mejora sobre el Ridge es de unas centésimas.
 
 ### Fase 7: Notebook final y guion del vídeo
 -
 
 ## 5. Descartado (con motivo)
+- Huber, ElasticNet con todas las pendientes, SVM sobre las variables del Ridge, Ridge + LightGBM sobre residuos y ponderar el train para parecerse al test (3 de diciembre): ninguno mejora en la CV.
 - XGBoost, CatBoost, HistGradientBoosting, Random Forest y SVM como modelo final (rejilla de 3 de diciembre): ninguno mejora a los lineales en la CV.
 - Eliminar outliers del train: el test tendrá casos parecidos; solo se reconsideraría si la CV demuestra mejora.
 - Eliminar filas con `material` faltante: el test también las tiene.
