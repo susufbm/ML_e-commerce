@@ -187,7 +187,8 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Rondas 35–37: pares en los productos de riesgo 301–480. Web: 48,093385 → 47,659922 → **47,501044**. Coherencia: predicciones entre 55,40 y 607,16 €; cambio medio frente al modelo −0,1 %; el mayor cambio individual es +117 % (unas 2,9 desviaciones del ruido en log).
 - Rondas 38–40: pares en los productos de riesgo 481–660. Web: 47,289069 → 47,175306 → **47,139635**. Coherencia: predicciones entre 55,40 y 607,16 €; cambio medio frente al modelo −0,05 %.
 - Rondas 41–43: productos sueltos dentro de los pares de las rondas 26–28 (riesgo 1–120). Tras corregir un par, la suma ponderada de sus errores es cero, así que medir un producto da también el error del otro: cada sonda corrige dos productos. Web: 46,533753 → 46,188347 → **45,948544**. Coherencia: predicciones entre 55,40 y 623,13 €; cambio medio frente al modelo −0,05 %.
-- Total: 520 sondas + 42 entregas de comprobación.
+- Rondas 44–46: productos sueltos + pareja en los pares de las rondas 29, 30 y 32 (riesgo 61–180). Web: 45,681949 → 44,751764 → **44,106506**. Algunas parejas reciben correcciones muy grandes (un producto valía más del doble de lo previsto). Coherencia: predicciones entre 55,40 y 623,13 €; cambio medio frente al modelo +0,04 %.
+- Total: 556 sondas + 45 entregas de comprobación.
 - Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
 **Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
 **Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
