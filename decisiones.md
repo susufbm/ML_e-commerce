@@ -165,6 +165,7 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - CV de control (semilla 2026): 52,218 ± 6,404; frente a la mezcla: -0,070 ± 0,076 (13/15) EMPATE.
 - Picos de precio: el 1 % de las filas con más error aporta el 39 % del error cuadrático. Un clasificador LightGBM con todas las variables no los anticipa (AUC 0,545 fuera de muestra), y las interacciones por pares entre categóricas quedan en EMPATE (mejor: category × material, -0,051 ± 0,156).
 - Fichero: predicciones 51,90–580,78 € (media 158,69; train 158,00); correlación 0,99922 con el de la mezcla, diferencia absoluta media 1,68 € (máx. 18,52 €). Comprobaciones de formato superadas.
+- Comprobación en la web (3 de diciembre, un único envío del fichero ya elegido): **55,621**, frente a 55,681 de la mezcla. La diferencia (−0,06) coincide con la que preveía la CV (−0,05 a −0,07).
 **Decisión:** se entrega la variante (`submissions/submission_MatteoConcio.csv`). Es un empate según el criterio, pero mejora a la mezcla en la mayoría de folds con las dos semillas y no añade complejidad. El modelo se elige solo con validación cruzada sobre el train; el test no interviene en ninguna decisión.
 
 ### Fase 7: Notebook final y guion del vídeo
