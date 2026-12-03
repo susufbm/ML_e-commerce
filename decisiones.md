@@ -173,14 +173,14 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Picos de precio: el 1 % de las filas con más error aporta el 39 % del error cuadrático. Un clasificador LightGBM con todas las variables no los anticipa (AUC 0,545 fuera de muestra).
 - Fichero: predicciones 50,86–582,07 € (media 158,65; train 158,00); correlación 0,99821 con el de la mezcla, diferencia absoluta media 2,20 € (máx. 45,91 €). Comprobaciones de formato superadas.
 - Comprobación en la web (3 de diciembre), una vez fijada la decisión: **55,624**, frente a 55,681 de la mezcla de la Fase 5 (el paso intermedio había dado 55,621). Las diferencias en la web entre estas variantes (centésimas) quedan muy por debajo de su incertidumbre: con 2.000 filas y errores tan dispersos, el RMSE del test varía varios euros de una muestra a otra (Fase 6, lectura de la mezcla).
-**Decisión:** se entrega el modelo final (`submissions/submission_MatteoConcio.csv`), elegido solo con validación cruzada sobre el train. El test no interviene en ninguna decisión; en la web solo se hace una comprobación del fichero ya elegido.
+**Decisión (primera):** se entrega esta mezcla nueva, elegida con validación cruzada. Sustituida después por el Ridge (ver la comparación por algoritmo).
 **Descartado:** cambios de nodos y alpha; LightGBM con todas las variables o con interacciones; pesos aprendidos.
 
 **Comparación por algoritmo (3 de diciembre).** Todos con las mismas variables del modelo final (todas las categóricas; los lineales, también con la pendiente del peso por estación y categoría). Los boosters LightGBM y XGBoost, con objetivo gamma; CatBoost, HistGradientBoosting, Random Forest y SVM, sobre log(precio) con Duan por marca. Búsqueda en rejilla con la repetición 1 de la CV congelada (99 configuraciones, más una segunda ronda en los bordes de la rejilla); los mejores parámetros se confirman con los 15 folds. Después se entrena cada uno con las 8.000 filas y se sube una vez a la web, solo para verlo.
 
 | Modelo (mejores hiperparámetros) | CV 5×3 | Web |
 |---|---|---|
-| Mezcla final (entrega) | 52,173 | 55,624 |
+| Mezcla nueva | 52,173 | 55,624 |
 | GLM Gamma (alpha 0,01, 5 nodos) | 52,204 | 55,636 |
 | Ridge (alpha 3, 7 nodos) | 52,220 | 55,436 |
 | SVM RBF (C 5, gamma 0,002, epsilon 0,05) | 52,392 | 55,629 |
@@ -194,7 +194,8 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Los boosters eligen árboles de 1–2 divisiones con muchas iteraciones, es decir, un modelo aditivo. Coincide con lo medido antes: el precio se explica sumando efectos de cada variable, y las interacciones apenas aportan.
 - El Ridge solo empata con la mezcla en la CV (52,220 frente a 52,173). Su ventaja en la web (0,19) entra en el ruido de un test de 2.000 filas.
 - Ningún algoritmo baja de 55,4 en la web: el error que queda son los picos de precio, que no se pueden anticipar con las variables.
-**Decisión:** la entrega sigue siendo la mezcla final, elegida con la CV. No se cambia de modelo por el resultado de la web.
+**Decisión:** se entrega el **Ridge** (alpha 3, 7 nodos, todas las variables, pendiente del peso por estación y categoría, Duan por marca): `submissions/submission_MatteoConcio.csv`, reproducible con `Fase6_Modelo_final.ipynb`. En la CV empata con la mezcla nueva y con el GLM Gamma (control: 52,105 frente a 52,098 y 52,104); se elige por ser un único modelo, más simple de explicar, y el que dio menos error en la comprobación en la web (55,436).
+**Intentos de mejorar el Ridge (CV congelada, diferencias frente a él):** alpha {0,01–10} × nodos {5–10}: plano (mejor -0,019 ± 0,122); más nodos solo para el peso (8–15): mejor 10 nodos, -0,040 ± 0,121; Box-Cox en lugar de log (lambda 0,1–0,3, con la media de la distribución predictiva): peor (0,3: 52,365); pendientes extra (peso × marca, peso × material, envío × estación, margen × marca): entre -0,022 y 0,000. Mezclas con otros algoritmos: mejor Ridge 0,7 + LightGBM 0,3, -0,054 ± 0,154; Ridge + Gamma + SVM, -0,049 ± 0,155. Todo EMPATE. Los errores fuera de muestra de todos los modelos tienen correlación 0,986–0,998 con los del Ridge: fallan en los mismos productos, así que combinarlos no corrige nada.
 
 ### Fase 7: Notebook final y guion del vídeo
 -

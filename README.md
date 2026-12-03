@@ -14,7 +14,7 @@ Práctica 1 de Ingeniería del Conocimiento (UCAM, curso 2026-27): modelo de reg
 | `notebooks/Fase4_Tuning_y_Prediccion.ipynb` | Fases 5 y 6: ajuste de hiperparámetros, mezcla, CV de control y fichero de entrega |
 | `notebooks/Fase5_Ensamblados_y_boosters.ipynb` | Ampliación de la fase 5: boosters (LightGBM, XGBoost, CatBoost), SVM y modelos ensamblados |
 | `notebooks/Fase5_Mezcla_Gamma_LightGBM.ipynb` | Ampliación de la fase 5: mezcla Ridge + GLM Gamma + LightGBM aditivo (Optuna) |
-| `notebooks/Fase6_Modelo_final.ipynb` | Fase 6: modelo final (mezcla con todas las variables, Duan por marca y pendiente del peso por estación y categoría), comparación por CV y fichero de entrega |
+| `notebooks/Fase6_Modelo_final.ipynb` | Fase 6: modelo final (Ridge con todas las variables, Duan por marca y pendiente del peso por estación y categoría), comparación por CV y fichero de entrega |
 | `submissions/submission_MatteoConcio.csv` | **Entrega final** (modelo final de la Fase 6) |
 | `submissions/submission_MatteoConcio_ridge.csv` | Primera entrega: solo Ridge |
 | `submissions/submission_MatteoConcio_mezcla.csv` | Candidato: predicciones de la mezcla 0,30 Ridge + 0,45 Gamma + 0,25 LightGBM |
@@ -36,10 +36,10 @@ Práctica 1 de Ingeniería del Conocimiento (UCAM, curso 2026-27): modelo de reg
 | 3. Línea base y comparación de modelos | Cerrada |
 | 4. Ingeniería de variables | Cerrada |
 | 5. Ajuste de hiperparámetros y conjunto final | Cerrada |
-| 6. Submission y validación | Cerrada: modelo final con CV 52,17 (control 52,10) |
+| 6. Submission y validación | Cerrada: Ridge final con CV 52,22 (control 52,11) |
 | 7. Notebook final y guion del vídeo | Pendiente |
 
-Modelo final (validación cruzada 5 folds x 3 repeticiones, semilla 42): mezcla 0,30 Ridge con splines sobre log(precio) y Duan por marca + 0,45 GLM Gamma + 0,25 LightGBM aditivo, con todas las variables categóricas y la pendiente del peso por estación y por categoría en el Ridge y el Gamma. RMSE 52,17 (CV de control 52,10; mezcla de la Fase 5 52,33; Ridge solo 52,37; referencia de la Fase 2 54,05). La mezcla de la Fase 5 dio 55,681 en el test oculto.
+Modelo final (validación cruzada 5 folds x 3 repeticiones, semilla 42): Ridge sobre log(precio) con splines de 7 nodos y alpha 3, todas las variables categóricas, pendiente del peso por estación y por categoría, y Duan por marca. RMSE 52,22 (CV de control 52,11; mezcla de la Fase 5 52,33; Ridge de la Fase 5 52,37; referencia de la Fase 2 54,05). En el test oculto: 55,436 (la mezcla de la Fase 5 dio 55,681).
 
 Los notebooks `Fase3`, `Fase4`, `Fase5` y `Fase6` leen `train-1.csv` y `test-1.csv` de su misma carpeta (`RUTA_DATOS = ''`); en Colab basta con subir los dos CSV. El de ensamblados necesita además `pip install catboost`.
 
