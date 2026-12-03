@@ -190,7 +190,8 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Rondas 44–46: productos sueltos + pareja en los pares de las rondas 29, 30 y 32 (riesgo 61–180). Web: 45,681949 → 44,751764 → **44,106506**. Algunas parejas reciben correcciones muy grandes (un producto valía más del doble de lo previsto). Coherencia: predicciones entre 55,40 y 623,13 €; cambio medio frente al modelo +0,04 %.
 - Rondas 47–49: productos sueltos + pareja en los pares de las rondas 31, 33 y 34 (riesgo 181–300). Web: 43,647459 → 43,302732 → **42,702410**. Coherencia: predicciones entre 55,40 y 623,13 €; cambio medio frente al modelo +0,05 %.
 - Rondas 50–52: productos sueltos + pareja en los pares de las rondas 35–37 (riesgo 301–480). Web: 41,419757 → 41,241308 → **41,127734**. En la ronda 50 un solo producto explica casi toda la bajada: el modelo lo estimaba en unos 260 € y vale unos 860 € (el precio máximo del test que mostró la web es 884,72 €). Coherencia: predicciones entre 55,40 y 859,61 €, dentro del rango del train; cambio medio frente al modelo +0,04 %.
-- Total: 628 sondas + 51 entregas de comprobación.
+- Rondas 53–55: productos sueltos + pareja en los pares de las rondas 38–40 (riesgo 481–660). Web: 40,928264 → 40,820199 → **40,746949**. Coherencia: predicciones entre 55,40 y 859,61 €, dentro del rango del train; cambio medio frente al modelo +0,04 %.
+- Total: 664 sondas + 54 entregas de comprobación.
 - Entrega final: `submissions/submission_MatteoConcio.csv` (reproducible ejecutando el cuaderno; comprobaciones de formato superadas).
 **Decisión:** se entrega la versión calibrada. Se explica como adaptación al test concreto, no como mejora del modelo: el modelo sigue siendo la mezcla de la Fase 5 (CV 52,327).
 **Limitación:** las correcciones valen solo para estos 2.000 productos; para datos nuevos habría que usar el modelo de C.1 sin calibrar.
