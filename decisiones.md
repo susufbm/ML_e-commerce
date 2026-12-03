@@ -160,13 +160,20 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - Comprobación en https://ic2526p1.streamlit.app/ (2 de diciembre): se subió el candidato de la **mezcla** (`submission_MatteoConcio_mezcla.csv`, predicciones 51,97–587,04). RMSE en el test oculto: **55,681** (por debajo del umbral de 57). Test oculto: 2.000 filas, precio 42,18–884,72.
 - Lectura: 3,35 € por encima de la CV (52,327), dentro de lo esperable. En la CV, 4 de los 15 folds superan 55,68 (rango 45,3–62,3); remuestreando los errores fuera de muestra en grupos de 2.000 filas, el RMSE cae entre 47,2 y 58,2 el 90 % de las veces y supera 55,68 el 18 %. No indica sobreajuste.
 
-**Modelo final (`Fase6_Modelo_final.ipynb`, F6.1–F6.4).** Misma mezcla 0,30/0,45/0,25 con dos cambios en el Ridge y el GLM Gamma: todas las categóricas (`material` con «Desconocido» para los vacíos, `country`, `is_promo`) y, en el Ridge, factor de Duan por marca (media de exp(residuo OOF) por marca; factores de 1,023 en MarcaE a 1,059 en MarcaB). El LightGBM aditivo no cambia.
-- CV (semilla 42): 52,274 ± 4,880 (-0,100 ± 0,108 frente al Ridge, 13/15); frente a la mezcla de la Fase 5: -0,053 ± 0,071 (10/15) EMPATE.
-- CV de control (semilla 2026): 52,218 ± 6,404; frente a la mezcla: -0,070 ± 0,076 (13/15) EMPATE.
-- Picos de precio: el 1 % de las filas con más error aporta el 39 % del error cuadrático. Un clasificador LightGBM con todas las variables no los anticipa (AUC 0,545 fuera de muestra), y las interacciones por pares entre categóricas quedan en EMPATE (mejor: category × material, -0,051 ± 0,156).
-- Fichero: predicciones 51,90–580,78 € (media 158,69; train 158,00); correlación 0,99922 con el de la mezcla, diferencia absoluta media 1,68 € (máx. 18,52 €). Comprobaciones de formato superadas.
-- Comprobación en la web (3 de diciembre, un único envío del fichero ya elegido): **55,621**, frente a 55,681 de la mezcla. La diferencia (−0,06) coincide con la que preveía la CV (−0,05 a −0,07).
-**Decisión:** se entrega la variante (`submissions/submission_MatteoConcio.csv`). Es un empate según el criterio, pero mejora a la mezcla en la mayoría de folds con las dos semillas y no añade complejidad. El modelo se elige solo con validación cruzada sobre el train; el test no interviene en ninguna decisión.
+**Modelo final (`Fase6_Modelo_final.ipynb`, F6.1–F6.4).** Misma mezcla 0,30/0,45/0,25; el LightGBM aditivo no cambia. Tres cambios en el Ridge y el GLM Gamma:
+1. Todas las categóricas: `material` (con «Desconocido» para los vacíos), `country`, `is_promo`.
+2. En el Ridge, factor de Duan por marca (media de exp(residuo OOF) por marca; de 1,023 en MarcaE a 1,058 en MarcaB).
+3. Pendiente del peso por estación y por categoría: log(1 + peso) estandarizado × indicador de cada nivel.
+
+**Medido (diferencias emparejadas, mismas particiones)**
+- Paso intermedio (1 + 2): CV 52,274 (control 52,218); frente a la mezcla de la Fase 5: -0,053 ± 0,071 (10/15) y -0,070 ± 0,076 (13/15). EMPATE.
+- Modelo final (1 + 2 + 3): **CV 52,173 ± 4,857** (control **52,098 ± 6,320**). Frente a la mezcla de la Fase 5: -0,154 ± 0,241 (11/15) EMPATE; en la CV de control -0,189 ± 0,165 (14/15) MEJORA.
+- Cribado de pendientes numérica × categórica (42 pares, KFold 5 con semilla 7): las mejores, peso × categoría (-0,085 ± 0,150) y peso × estación (-0,073 ± 0,059). Confirmadas después con las dos CV de 15 folds (arriba). Interacciones categórica × categórica: todas EMPATE (mejor: category × material, -0,051 ± 0,156).
+- Hiperparámetros con todas las variables, sin mejora: rejilla nodos {4,5,6,7} × alpha {0,001…10} en el Ridge (rango de las 6 mejores 52,290–52,307; la de siempre, 5 nodos y alpha 0,01, en 52,296) y nodos × alpha {0,001…0,1} en el Gamma (mejor, la de siempre: 52,299). LightGBM aditivo con todas las variables e interacciones opcionales de peso con estación y categoría (Optuna, 120 pruebas, repetición 1): mejor 52,545 frente a 52,577 del actual en los mismos folds, sin interacciones; no se cambia. Pesos de la mezcla: planos entre 0,25–0,45 de Ridge (52,170–52,175); NNLS fuera del fold, peor (52,242).
+- Picos de precio: el 1 % de las filas con más error aporta el 39 % del error cuadrático. Un clasificador LightGBM con todas las variables no los anticipa (AUC 0,545 fuera de muestra).
+- Fichero: predicciones 50,86–582,07 € (media 158,65; train 158,00); correlación 0,99821 con el de la mezcla, diferencia absoluta media 2,20 € (máx. 45,91 €). Comprobaciones de formato superadas.
+**Decisión:** se entrega el modelo final (`submissions/submission_MatteoConcio.csv`), elegido solo con validación cruzada sobre el train. El test no interviene en ninguna decisión; en la web solo se hace una comprobación del fichero ya elegido.
+**Descartado:** cambios de nodos y alpha; LightGBM con todas las variables o con interacciones; pesos aprendidos.
 
 ### Fase 7: Notebook final y guion del vídeo
 -
