@@ -9,7 +9,7 @@
 - Umbral: un RMSE de 57 o inferior equivale a un 5. La nota máxima depende de los resultados de todos los grupos.
 - Reparto de nota: 80 % rendimiento, 20 % vídeo (máx. 10 min, YouTube "oculto").
 - Entrega: `submission_NombreAlumno.csv` (columnas `id`, `prediction`; una fila por id de test) + notebook .ipynb con portada (nombre y URL del vídeo).
-- Comprobación de puntuación: https://ic2526p1.streamlit.app/ (no usarla para ajustar el modelo, solo como confirmación final).
+- Comprobación de puntuación: https://ic2526p1.streamlit.app/. No se usa para ajustar el modelo: los candidatos se eligen con la CV y la web solo los comprueba (un envío por candidato) y desempata entre los que empatan en la CV (ver Fase 6).
 
 ## 2. Hechos verificados sobre los datos (fase 0, revisión inicial; confirmados y ampliados en la Fase 1)
 - train: 8.000 filas x 16 columnas. test: 2.000 filas x 15 columnas (las mismas, sin `price`).
@@ -36,12 +36,12 @@ Medidas con 5-fold CV aleatoria (semilla 42), imputación por moda + one-hot de 
 Lecturas provisionales:
 - Ya hay modelos por debajo de 57 en CV, pero no hay mucho margen y la CV puede no coincidir con el test oculto.
 - Invertir el log sin corregir el sesgo puede destrozar el RMSE (caso de la regresión lineal). Hay que tratarlo bien si se usa.
-- El RMSE (≈ 54) es muy superior al MAE (≈ 35): la cola de precios altos domina el error. Es el punto clave a trabajar. (Cifras de la Fase 0, no recalculadas en la Fase 1; se recalcularán en la Fase 3.)
+- El RMSE (≈ 54) es muy superior al MAE (≈ 35): la cola de precios altos domina el error. Es el punto clave a trabajar. (Cifras de la Fase 0; recalculadas con la CV congelada en la Fase 2: lineal 54,063 de RMSE y 34,803 de MAE.)
 
 ## 4. Decisiones por fase
 
 ### Fase 1: EDA (CERRADA)
-**Entregables de la fase:** `Practica1_Notebook_acumulado.ipynb` (Parte 1, 129 comprobaciones de cifras: 129 OK), `memoria_fase1_EDA.md` (versión corregida), figuras 01–08 en `fig_eda/`.
+**Notebook:** `notebooks/Fase1_EDA_Colab.ipynb` (gráficos en la sección 6; la sección 8 resume los números clave para comparar con esta bitácora).
 
 **Entorno.** Colab del alumno: pandas 2.2.3, numpy 2.4.6, scikit-learn 1.6.1, scipy 1.16.3, matplotlib 3.10.0. Entorno de Claude: pandas 3.0.6, numpy 2.5.4, scikit-learn 1.9.1, scipy 1.18.1, matplotlib 3.11.2. Los resultados coinciden salvo en el AUC adversario (tercer decimal).
 
@@ -75,7 +75,7 @@ Lecturas provisionales:
 - Opcional: folds estratificados por tramos de precio (para repartir la cola).
 
 ### Fase 2: Preprocesado (CERRADA)
-**Entregables:** Fase2_Preprocesado.ipynb (Parte 2), memoria_fase2_preprocesado.md, figuras 09-10 (fig_prep/).
+**Notebook:** `notebooks/Practica1_Parte2_Preprocesado.ipynb` (figuras 09–10 en F2.5; F2.6 comprueba todas las cifras).
 **Entorno de referencia:** Colab del alumno (pandas 2.2.3, numpy 2.4.6, scikit-learn 1.6.1). HGB difiere ~0,1 € en otras versiones de sklearn (en el entorno de Claude, 1.9.1); el lineal coincide. F2.2 ejecutado dos veces en Colab: idéntico.
 **Decisiones**
 - Validación: KFold aleatorio 5x3, random_state=42, congelado en SPLITS. CV de control con random_state=2026, solo para confirmar, no para elegir.
@@ -94,7 +94,7 @@ Lecturas provisionales:
 - Conjunto reducido frente a ref: lineal -0,009 ± 0,060; HGB +0,073 ± 0,391 (control: +0,018 ± 0,073 y +0,058 ± 0,376). Empate.
 **Pendiente:** log(weight_kg) para que el log funcione en el lineal (fase 4); medir log + Duan OOF con otra semilla (fase 5); reabrir conjunto completo y categóricas nativas con hiperparámetros ajustados (fase 5).
 
-> **Nota de numeración.** Los notebooks de Matteo agrupan las fases de esta bitácora: `Fase3_Modelado.ipynb` cubre las fases 3 y 4 (ingeniería de variables + comparación de modelos) y `Fase4_Tuning_y_Prediccion.ipynb` cubre las fases 5 y 6 (ajuste, mezcla, CV de control y fichero de entrega). Ambos ejecutados en Colab (pandas 2.2.3, numpy 2.4.6, scikit-learn 1.6.1) con las particiones congeladas (huella `0589e8baabcf`). Cifras: media ± std de 15 folds; diferencias emparejadas frente a la referencia lineal de la Fase 2 (54,054).
+> **Nota de numeración.** Los notebooks de Matteo agrupan las fases de esta bitácora: `Fase3_Modelado.ipynb` cubre las fases 3 y 4 (ingeniería de variables + comparación de modelos) y `Fase4_Tuning_y_Prediccion.ipynb` cubre la fase 5 (ajuste, mezcla y CV de control) y la primera entrega de la 6 (`submission_MatteoConcio_ridge.csv`). La entrega final la genera `Fase6_Modelo_final.ipynb`. Ambos ejecutados en Colab (pandas 2.2.3, numpy 2.4.6, scikit-learn 1.6.1) con las particiones congeladas (huella `0589e8baabcf`). Cifras: media ± std de 15 folds; diferencias emparejadas frente a la referencia lineal de la Fase 2 (54,054).
 
 ### Fase 3: Línea base y comparación de modelos (CERRADA, `Fase3_Modelado.ipynb`, F3.3–F3.4)
 **Medido (hiperparámetros por defecto, variables de la Fase 4)**
@@ -108,7 +108,7 @@ Lecturas provisionales:
 | RandomForest log + Duan | 55,132 ± 5,128 | +1,078 ± 0,755 | EMPEORA |
 - GBR frente al Ridge con splines: +1,383 ± 0,580, 0/15 folds mejor → EMPEORA.
 **Decisión:** finalistas para el ajuste: Ridge log + splines y GradientBoosting log + Duan. Figura 12.
-**No probado:** ExtraTrees. (LightGBM, XGBoost y CatBoost, medidos en la ampliación de la Fase 5.)
+**No probado en esta fase:** ExtraTrees (medido en la Fase 6: muy por detrás). LightGBM, XGBoost y CatBoost, medidos en la ampliación de la Fase 5.
 
 ### Fase 4: Ingeniería de variables (CERRADA, `Fase3_Modelado.ipynb`, F3.1–F3.2)
 **Hechos medidos**
@@ -142,7 +142,7 @@ Indicación del profesor: probar modelos ensamblados (mezcla de predicciones con
 - Sin el modelo final (E.6) la mezcla sí ayuda entre modelos parejos: RF + SVM 54,283 frente a 54,709 del mejor componente (-0,426 ± 0,342), pero queda a +1,908 del modelo final.
 **Decisión:** el modelo final y el fichero de entrega no cambian. Ensamblado descartado con datos.
 **Descartado:** LightGBM, XGBoost, CatBoost, HGB y SVM como modelo final; mezclas de pesos fijos y aprendidos; conjunto completo de variables; ratio envío/peso; interacciones de categoría con marca y tier.
-**No probado:** búsqueda de hiperparámetros de boosters y SVM; stacking con metamodelo no lineal; mezcla en escala logarítmica; categóricas nativas.
+**No probado:** stacking con metamodelo no lineal; mezcla en escala logarítmica; categóricas nativas. (La búsqueda de hiperparámetros de boosters y SVM se hizo después, en la Fase 6.)
 
 **Ampliación 2: mezcla Ridge + GLM Gamma + LightGBM aditivo (`Fase5_Mezcla_Gamma_LightGBM.ipynb`, M.1–M.7)**
 Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-learn 1.6.1, pandas 2.2.3, numpy 2.4.6) + LightGBM 4.7.0 y Optuna 5.1.0; reproduce el Ridge exacto (52,374). Diferencias emparejadas frente al modelo final.
@@ -154,7 +154,7 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 **Decisión:** la mezcla mejora unas centésimas de forma sistemática (9-10/15 folds en las dos CV) pero por debajo del ruido: EMPATE. El fichero de entrega oficial sigue siendo el del Ridge; el de la mezcla queda como candidato para que el grupo decida cuál sube.
 
 ### Fase 6: Submission y validación (CERRADA, `Fase4_Tuning_y_Prediccion.ipynb` F4.5 y `Fase6_Modelo_final.ipynb`)
-- Primera entrega (Ridge) entrenada con las 8.000 filas → hoy `submissions/submission_MatteoConcio_ridge.csv`.
+- Primera entrega (Ridge) entrenada con las 8.000 filas: `submissions/submission_MatteoConcio_ridge.csv` (el notebook la guarda con ese nombre).
 - Comprobaciones superadas: columnas `id`, `prediction`; 2.000 filas; id únicos e iguales a los de test-1.csv; sin NaN ni no finitos; todas > 0.
 - Predicciones del test: media 158,68 (train 158,00), mediana 147,80 (139,82), mín 51,86, máx 568,02 (train 1.238,25). Figura 13.
 - Comprobación en https://ic2526p1.streamlit.app/ (2 de diciembre): se subió el candidato de la **mezcla** (`submission_MatteoConcio_mezcla.csv`, predicciones 51,97–587,04). RMSE en el test oculto: **55,681** (por debajo del umbral de 57). Test oculto: 2.000 filas, precio 42,18–884,72.
@@ -246,7 +246,7 @@ Después, otras familias y combinaciones sobre el Ridge del paso 1 (CV con 15 fo
 | Últimos intentos | + LightGBM aditivo 0,10 (cuatro modelos) | 52,131 | 55,347 |
 | Últimos intentos | + LightGBM entrenado en euros 0,10 | 52,130 | 55,344 |
 
-- EBM (*Explainable Boosting Machine*, librería `interpret`): GAM aprendido con boosting, sobre log(precio) con Duan por marca. Sola es peor que el Ridge, y sus interacciones no aportan: 52,435 sin interacciones, 52,460 con 10 y 52,453 con 20. Sus errores se parecen un 99,1 % a los del Ridge.
+- EBM (*Explainable Boosting Machine*, librería `interpret`): GAM aprendido con boosting, sobre log(precio) con Duan por marca. Sola es peor que el Ridge (52,402 con 8 bolsas), y sus interacciones no aportan (con 4 bolsas: 52,435 sin interacciones, 52,460 con 10 y 52,453 con 20). Sus errores se parecen un 99,1 % a los del Ridge.
 - Medido sin subir a la web, todo EMPATE o peor:
   - Hiperparámetros de la EBM: learning rate 0,01 y 0,05, 14 bolsas, hoja mínima 20; con 64 bins, peor (52,798 sola).
   - Duan por categoría, por marca × categoría o global en lugar de por marca: 52,139–52,206.
@@ -258,13 +258,17 @@ Después, otras familias y combinaciones sobre el Ridge del paso 1 (CV con 15 fo
 - Fichero: predicciones 54,12–613,26 €, generado por `Fase6_Modelo_final.ipynb`. Es idéntico (mismo SHA-256) al comprobado en la web.
 **Decisión:** se entrega **0,5 Ridge + 0,2 EBM (8 bolsas) + 0,3 MLP**. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,312). Con 8 bolsas la EBM depende menos de la semilla que con 4. Todas las variantes de estas rondas quedan entre 55,31 y 55,45 en la web: las diferencias entre ellas son variación del test, no mejoras del modelo.
 
-### Fase 7: Notebook final y guion del vídeo
--
+### Fase 7: Memoria y vídeo (EN CURSO)
+- Memoria: un único documento Word que redacta el grupo, sin código, con los apartados del enunciado: portada (nombres y URL del vídeo), resumen, resultados del EDA, preprocesado, modelo y su rendimiento en validación, y dificultades y mejoras futuras. Las cifras salen de esta bitácora.
+- Vídeo: 5 partes de 2 minutos, una por persona, cada una enseñando su notebook en Colab. Parte 1 (introducción y EDA): grabada.
+- Pendiente: grabar las partes 2 a 5, montar el vídeo, subirlo a YouTube como «oculto» y poner la URL en la portada de la memoria.
 
 ## 5. Descartado (con motivo)
 - GLM Poisson y Tweedie, kernel RBF, modelos entrenados en euros, ExtraTrees, KNN, Duan por grupos distintos de la marca y un cuarto modelo en la mezcla (3 y 5 de diciembre): ninguno mejora en la CV ni en la web.
 - Huber, ElasticNet con todas las pendientes, SVM sobre las variables del Ridge, Ridge + LightGBM sobre residuos y ponderar el train para parecerse al test (3 de diciembre): ninguno mejora en la CV.
 - XGBoost, CatBoost, HistGradientBoosting, Random Forest y SVM como modelo final (rejilla de 3 de diciembre): ninguno mejora a los lineales en la CV.
+- Mezcla Ridge + GradientBoosting (Fase 5) y ensamblados con boosters, SVM y RF (ampliación de la Fase 5): EMPATE.
+- Folds estratificados por tramos de precio y pérdidas robustas (Huber, error absoluto) (Fase 2): no mejoran; las robustas empeoran en la cola.
 - Eliminar outliers del train: el test tendrá casos parecidos; solo se reconsideraría si la CV demuestra mejora.
 - Eliminar filas con `material` faltante: el test también las tiene.
 - Usar `id` como predictora: es un identificador sin señal (corr -0,008).
@@ -272,11 +276,11 @@ Después, otras familias y combinaciones sobre el Ridge del paso 1 (CV con 15 fo
 - Remuestreo o pesos de clase (SMOTE, etc.): no aplican, es un problema de regresión.
 
 ## 6. Pendiente / ideas por probar
-- Reforzar la validación adversaria: más permutaciones (≈ 20) y un segundo clasificador (Random Forest o regresión logística).
-- Cuantificar el efecto del desplazamiento de `category` y `channel` sobre el RMSE (por ejemplo, con RMSE por categoría en CV).
-- Mirar el error por tramo de precio en la Fase 3 (comprobar que la cola domina el RMSE).
-- Recalcular en la Fase 3 el RMSE ≈ 54 y el MAE ≈ 35 de la Fase 0.
-- Folds estratificados por tramos de precio (hipótesis).
-- Comparar objetivo directo, log con corrección de sesgo y pérdidas robustas.
-- Ratios e interacciones (shipping_cost/weight_kg, categoría x brand_tier) y transformaciones log de weight_kg y reviews (como hipótesis).
-- Nombre del alumno y URL del vídeo para la portada y el submission (preguntar antes de generar el archivo final).
+Las ideas que había aquí al empezar ya están medidas: error por tramo de precio, RMSE y MAE recalculados, folds estratificados y pérdidas robustas (Fase 2); log del peso y de las reseñas, ratio envío/peso e interacciones (fases 4 y 5); validación adversaria repetida (AUC 0,506 frente a 0,497 al azar) y efecto del desplazamiento de `category` y `channel`, con pesos que imitan el test (Fase 6). El nombre de la entrega es `submission_MatteoConcio.csv`.
+
+**Pendiente:** portada de la memoria (nombres y URL del vídeo) y partes 2 a 5 del vídeo (Fase 7).
+
+**Ideas no probadas (mejoras futuras):**
+- Stacking con un metamodelo no lineal y mezcla en escala logarítmica.
+- Categóricas nativas en los boosters.
+- Variables nuevas que expliquen los picos de precio (el 1 % de filas con más error aporta el 39 % del error cuadrático y ninguna variable actual los anticipa).
