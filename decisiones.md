@@ -221,12 +221,48 @@ Después, otras familias y combinaciones sobre el Ridge del paso 1 (CV con 15 fo
 - Validación adversaria train contra test: AUC 0,506 (0,497 con etiquetas al azar). No hay desplazamiento que corregir.
 - CV de control de Ridge 0,7 + MLP 0,3: 52,038 (Ridge solo 52,067; Ridge 0,7 + SVM 0,3, 52,032). Frente al Ridge, -0,029 ± 0,123 (semilla 42) y -0,030 ± 0,104 (control): EMPATE. Repartos entre 0,8/0,2 y 0,6/0,4 dan prácticamente lo mismo.
 - Fichero: predicciones 54,09–628,92 €; generado por `Fase6_Modelo_final.ipynb`. Coincide con el comprobado en la web salvo diferencias menores de 10⁻¹³ € en 210 filas (redondeo al leer un CSV intermedio); no cambia el RMSE.
-**Decisión:** se entrega **0,7 Ridge (paso 1) + 0,3 MLP**. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,324). Parte de su ventaja en la web (0,11) es variación del test: en la CV la mejora sobre el Ridge es de unas centésimas.
+**Decisión (tercera):** se entrega **0,7 Ridge (paso 1) + 0,3 MLP**. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,324). Parte de su ventaja en la web (0,11) es variación del test: en la CV la mejora sobre el Ridge es de unas centésimas. Sustituida después por la combinación con la EBM (abajo).
+
+**Tercer modelo: EBM (3 y 5 de diciembre).** Sobre Ridge + MLP se prueban más hiperparámetros y familias. En cada ronda se elige por CV (15 folds de la semilla 42) y se comprueba en la web solo lo que la CV no deja peor.
+
+| Ronda | Modelo | CV | Web |
+|---|---|---|---|
+| Base | Ridge 0,7 + MLP 0,3 | 52,151 | 55,324 |
+| MLP | Ridge 0,6 + MLP 0,25 + SVM 0,15 | 52,153 | 55,348 |
+| MLP | Ridge 0,7 + MLP con 10 semillas 0,3 | 52,164 | 55,353 |
+| MLP | Ridge 0,6 + MLP alpha 3 0,25 + SVM 0,15 | 52,164 | 55,326 |
+| MLP | Ridge 0,6 + MLP alpha 0,3 0,25 + SVM 0,15 | 52,167 | 55,379 |
+| MLP | Ridge 0,6 + MLP 16 neuronas 0,25 + SVM 0,15 | 52,173 | 55,359 |
+| Hiperparámetros | Ridge alpha 1 + MLP tanh | 52,130 | 55,392 |
+| Hiperparámetros | Ridge alpha 1 + MLP | 52,133 | 55,360 |
+| Hiperparámetros | Ridge + MLP tanh | 52,143 | 55,355 |
+| Otras familias | Ridge 0,4 + GLM Poisson 0,3 + MLP 0,3 | 52,213 | 55,377 |
+| Otras familias | Ridge 0,4 + kernel RBF (Nystroem) 0,3 + MLP 0,3 | 52,189 | 55,449 |
+| EBM | Ridge 0,5 + EBM (4 bolsas) 0,2 + MLP 0,3 | 52,141 | 55,312 |
+| EBM | Ridge 0,55 + EBM (8 bolsas) 0,2 + MLP 0,25 | 52,134 | 55,324 |
+| EBM | Ridge 0,55 + EBM (4 bolsas) 0,2 + MLP 0,25 | 52,137 | 55,325 |
+| **EBM** | **Ridge 0,5 + EBM (8 bolsas) 0,2 + MLP 0,3** | **52,138** | **55,312** |
+| Últimos intentos | misma mezcla con Ridge alpha 1 | 52,129 | 55,339 |
+| Últimos intentos | + LightGBM aditivo 0,10 (cuatro modelos) | 52,131 | 55,347 |
+| Últimos intentos | + LightGBM entrenado en euros 0,10 | 52,130 | 55,344 |
+
+- EBM (*Explainable Boosting Machine*, librería `interpret`): GAM aprendido con boosting, sobre log(precio) con Duan por marca. Sola es peor que el Ridge, y sus interacciones no aportan: 52,435 sin interacciones, 52,460 con 10 y 52,453 con 20. Sus errores se parecen un 99,1 % a los del Ridge.
+- Medido sin subir a la web, todo EMPATE o peor:
+  - Hiperparámetros de la EBM: learning rate 0,01 y 0,05, 14 bolsas, hoja mínima 20; con 64 bins, peor (52,798 sola).
+  - Duan por categoría, por marca × categoría o global en lugar de por marca: 52,139–52,206.
+  - MLP: lr 3e-3, paciencia 50, lotes de 64, sobre las variables del Ridge (61,4).
+  - GLM Poisson y Tweedie solos: 53,12–53,32. Kernel RBF solo: 52,69–52,96.
+  - Modelos entrenados en euros: solos 53,09–53,61; sus errores se parecen un 96,6–97,8 % a los del Ridge.
+  - ExtraTrees y KNN: muy por detrás ya en el primer fold (61,1 y 62,7, frente a 56,7 del Ridge).
+- CV de control del modelo final: 52,029 (Ridge + MLP 52,038). Frente a la mezcla de la Fase 5: -0,189 ± 0,262 (10/15) con la semilla 42, EMPATE; -0,258 ± 0,249 (11/15) en la de control, MEJORA. Frente a Ridge + MLP: -0,014 ± 0,098 y -0,008 ± 0,104, EMPATE.
+- Fichero: predicciones 54,12–613,26 €, generado por `Fase6_Modelo_final.ipynb`. Es idéntico (mismo SHA-256) al comprobado en la web.
+**Decisión:** se entrega **0,5 Ridge + 0,2 EBM (8 bolsas) + 0,3 MLP**. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,312). Con 8 bolsas la EBM depende menos de la semilla que con 4. Todas las variantes de estas rondas quedan entre 55,31 y 55,45 en la web: las diferencias entre ellas son variación del test, no mejoras del modelo.
 
 ### Fase 7: Notebook final y guion del vídeo
 -
 
 ## 5. Descartado (con motivo)
+- GLM Poisson y Tweedie, kernel RBF, modelos entrenados en euros, ExtraTrees, KNN, Duan por grupos distintos de la marca y un cuarto modelo en la mezcla (3 y 5 de diciembre): ninguno mejora en la CV ni en la web.
 - Huber, ElasticNet con todas las pendientes, SVM sobre las variables del Ridge, Ridge + LightGBM sobre residuos y ponderar el train para parecerse al test (3 de diciembre): ninguno mejora en la CV.
 - XGBoost, CatBoost, HistGradientBoosting, Random Forest y SVM como modelo final (rejilla de 3 de diciembre): ninguno mejora a los lineales en la CV.
 - Eliminar outliers del train: el test tendrá casos parecidos; solo se reconsideraría si la CV demuestra mejora.
