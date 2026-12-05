@@ -15,9 +15,7 @@ Práctica 1 de Ingeniería del Conocimiento (UCAM, curso 2026-27): modelo de reg
 | `notebooks/Fase5_Ensamblados_y_boosters.ipynb` | Ampliación de la fase 5: boosters (LightGBM, XGBoost, CatBoost), SVM y modelos ensamblados |
 | `notebooks/Fase5_Mezcla_Gamma_LightGBM.ipynb` | Ampliación de la fase 5: mezcla Ridge + GLM Gamma + LightGBM aditivo (Optuna) |
 | `notebooks/Fase6_Modelo_final.ipynb` | Fase 6: modelo final (0,5 Ridge + 0,2 EBM + 0,3 red neuronal MLP), comparación por CV y fichero de entrega |
-| `submissions/submission_MatteoConcio.csv` | **Entrega final** (modelo final de la Fase 6) |
-| `submissions/submission_MatteoConcio_ridge.csv` | Primera entrega: solo Ridge (`Fase4_Tuning_y_Prediccion.ipynb`) |
-| `submissions/submission_MatteoConcio_mezcla.csv` | Mezcla de la Fase 5: 0,30 Ridge + 0,45 Gamma + 0,25 LightGBM (`Fase5_Mezcla_Gamma_LightGBM.ipynb`) |
+| `submissions/submission_MatteoConcio.csv` | **Entrega final**, la única: modelo final de la Fase 6 (55,312 en la web) |
 | `decisiones.md` | Bitácora: lo decidido, lo descartado y lo medido en cada fase |
 | `contexto.md` | Instrucciones y reglas metodológicas que se le dan al asistente de IA (Claude) al empezar cada chat |
 | `docs/enunciado_practica1.pdf` | Enunciado de la práctica |
@@ -46,7 +44,7 @@ Modelo final: 0,5 Ridge + 0,2 EBM + 0,3 red neuronal MLP, los tres sobre log(pre
 
 Validación cruzada (5 folds x 3 repeticiones, semilla 42): RMSE 52,14. Como referencia: CV de control 52,03, mezcla de la Fase 5 52,33, Ridge de la Fase 5 52,37 y referencia de la Fase 2 54,05. En el test oculto: 55,312 (la mezcla de la Fase 5 dio 55,681).
 
-Todos los notebooks leen `train-1.csv` y `test-1.csv` de su misma carpeta y, si no están, los descargan de `data/`: en un Colab nuevo basta con «Ejecutar todas». Todos están guardados con sus salidas, así que también se pueden leer sin ejecutarlos. `Fase6` instala `interpret-core` (la EBM) si falta y tarda unos 10 minutos. El de ensamblados necesita además `pip install catboost`, y el de la mezcla Gamma + LightGBM, `pip install optuna`.
+Todos los notebooks leen `train-1.csv` y `test-1.csv` de su misma carpeta y, si no están, los descargan de `data/`: en un Colab nuevo basta con «Ejecutar todas». Todos están guardados con sus salidas, así que también se pueden leer sin ejecutarlos. Solo `Fase6` genera la entrega; `Fase4` y la mezcla de la `Fase5` guardan, al ejecutarse, ficheros intermedios con otro nombre (`_ridge`, `_mezcla`) que no se suben a la repo. `Fase6` instala `interpret-core` (la EBM) si falta y tarda unos 10 minutos. El de ensamblados necesita además `pip install catboost`, y el de la mezcla Gamma + LightGBM, `pip install optuna`.
 
 ## Cómo trabajar
 

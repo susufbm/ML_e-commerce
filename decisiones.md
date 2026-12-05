@@ -150,11 +150,11 @@ Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-lea
 - LightGBM aditivo (M.2–M.3): `interaction_constraints` con una variable por árbol, categóricas nativas, media de 5 semillas. Optuna (TPE, 150 pruebas, repetición 1): mejor objective=gamma, lr 0,18, 4 hojas, 134 árboles, min_child_samples 6. Con 15 folds: 52,639 ± 4,849 (+0,265 ± 0,271, 3/15) EMPATE. Correlación de errores con el Ridge 0,991.
 - Mezclas (M.4): pesos 0,30/0,45/0,25: 52,327 (-0,047 ± 0,100, 9/15); mejor rejilla 0,10/0,70/0,20 (optimista): 52,322 (-0,052 ± 0,117); pesos NNLS fuera del fold: 52,356 (-0,018 ± 0,104; pesos medios 0,20/0,62/0,18); parejas entre 52,323 y 52,347. Todas EMPATE.
 - CV de control (M.5, semilla 2026): Ridge 52,317; Gamma 52,307; LightGBM 52,642; mezcla 0,30/0,45/0,25: 52,288 (-0,030 ± 0,130, 10/15) EMPATE.
-- Fichero candidato `submissions/submission_MatteoConcio_mezcla.csv` (M.7): validado; correlación 0,99935 con el del Ridge, diferencia absoluta media 1,43 € (máx. 20,80 €).
+- Fichero candidato `submission_MatteoConcio_mezcla.csv` (M.7; intermedio, no se guarda en la repo): validado; correlación 0,99935 con el del Ridge, diferencia absoluta media 1,43 € (máx. 20,80 €).
 **Decisión:** la mezcla mejora unas centésimas de forma sistemática (9-10/15 folds en las dos CV) pero por debajo del ruido: EMPATE. El fichero de entrega oficial sigue siendo el del Ridge; el de la mezcla queda como candidato para que el grupo decida cuál sube.
 
 ### Fase 6: Submission y validación (CERRADA, `Fase4_Tuning_y_Prediccion.ipynb` F4.5 y `Fase6_Modelo_final.ipynb`)
-- Primera entrega (Ridge) entrenada con las 8.000 filas: `submissions/submission_MatteoConcio_ridge.csv` (el notebook la guarda con ese nombre).
+- Primera entrega (Ridge) entrenada con las 8.000 filas: `submission_MatteoConcio_ridge.csv` (la genera el notebook; intermedia, no se guarda en la repo).
 - Comprobaciones superadas: columnas `id`, `prediction`; 2.000 filas; id únicos e iguales a los de test-1.csv; sin NaN ni no finitos; todas > 0.
 - Predicciones del test: media 158,68 (train 158,00), mediana 147,80 (139,82), mín 51,86, máx 568,02 (train 1.238,25). Figura 13.
 - Comprobación en https://ic2526p1.streamlit.app/ (2 de diciembre): se subió el candidato de la **mezcla** (`submission_MatteoConcio_mezcla.csv`, predicciones 51,97–587,04). RMSE en el test oculto: **55,681** (por debajo del umbral de 57). Test oculto: 2.000 filas, precio 42,18–884,72.
@@ -256,7 +256,7 @@ Después, otras familias y combinaciones sobre el Ridge del paso 1 (CV con 15 fo
   - ExtraTrees y KNN: muy por detrás ya en el primer fold (61,1 y 62,7, frente a 56,7 del Ridge).
 - CV de control del modelo final: 52,029 (Ridge + MLP 52,038). Frente a la mezcla de la Fase 5: -0,189 ± 0,262 (10/15) con la semilla 42, EMPATE; -0,258 ± 0,249 (11/15) en la de control, MEJORA. Frente a Ridge + MLP: -0,014 ± 0,098 y -0,008 ± 0,104, EMPATE.
 - Fichero: predicciones 54,12–613,26 €, generado por `Fase6_Modelo_final.ipynb`. Es idéntico (mismo SHA-256) al comprobado en la web.
-**Decisión:** se entrega **0,5 Ridge + 0,2 EBM (8 bolsas) + 0,3 MLP**. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,312). Con 8 bolsas la EBM depende menos de la semilla que con 4. Todas las variantes de estas rondas quedan entre 55,31 y 55,45 en la web: las diferencias entre ellas son variación del test, no mejoras del modelo.
+**Decisión:** se entrega **0,5 Ridge + 0,2 EBM (8 bolsas) + 0,3 MLP**: `submissions/submission_MatteoConcio.csv`, el único fichero de `submissions/`. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,312). Con 8 bolsas la EBM depende menos de la semilla que con 4. Todas las variantes de estas rondas quedan entre 55,31 y 55,45 en la web: las diferencias entre ellas son variación del test, no mejoras del modelo.
 
 ### Fase 7: Memoria y vídeo (EN CURSO)
 - Memoria: un único documento Word que redacta el grupo, sin código, con los apartados del enunciado: portada (nombres y URL del vídeo), resumen, resultados del EDA, preprocesado, modelo y su rendimiento en validación, y dificultades y mejoras futuras. Las cifras salen de esta bitácora.
