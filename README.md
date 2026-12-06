@@ -1,6 +1,6 @@
-# ML_e-commerce
+# ML_e-commerce 
 
-Práctica 1 de Ingeniería del Conocimiento (UCAM, curso 2026-27): modelo de regresión para predecir el precio (`price`, en euros) de productos de un e-commerce.
+Práctica 1 de Ingeniería del Conocimiento (UCAM, curso 2026-27), convocatoria de recuperación: modelo de regresión para predecir el precio (`price`, en euros) de productos de un e-commerce.
 
 ## Contenido
 
@@ -8,14 +8,12 @@ Práctica 1 de Ingeniería del Conocimiento (UCAM, curso 2026-27): modelo de reg
 |---|---|
 | `data/train-1.csv` | 8.000 filas con `price` (entrenamiento) |
 | `data/test-1.csv` | 2.000 filas sin `price` (conjunto a predecir) |
-| `notebooks/Fase1_EDA_Colab.ipynb` | Fase 1: análisis exploratorio |
-| `notebooks/Practica1_Parte2_Preprocesado.ipynb` | Fase 2: esquema de validación y preprocesado |
-| `notebooks/Fase3_Modelado.ipynb` | Fases 3 y 4: ingeniería de variables y comparación de modelos |
-| `notebooks/Fase4_Tuning_y_Prediccion.ipynb` | Fase 5: ajuste de hiperparámetros, mezcla y CV de control; genera la primera entrega (solo Ridge) |
-| `notebooks/Fase5_Ensamblados_y_boosters.ipynb` | Ampliación de la fase 5: boosters (LightGBM, XGBoost, CatBoost), SVM y modelos ensamblados |
-| `notebooks/Fase5_Mezcla_Gamma_LightGBM.ipynb` | Ampliación de la fase 5: mezcla Ridge + GLM Gamma + LightGBM aditivo (Optuna) |
-| `notebooks/Fase6_Modelo_final.ipynb` | Fase 6: modelo final (0,5 Ridge + 0,2 EBM + 0,3 red neuronal MLP), comparación por CV y fichero de entrega |
-| `submissions/submission_MatteoConcio.csv` | **Entrega final**, la única: modelo final de la Fase 6 (55,312 en la web) |
+| `notebooks/Fase1_EDA.ipynb` | Fase 1: análisis exploratorio y validación adversaria train/test |
+| `notebooks/Fase2_Preprocesado.ipynb` | Fase 2: receta de preprocesado (variables, imputación, codificación, escalado) |
+| `notebooks/Fase3_Modelos.ipynb` | Fase 3: línea base y comparación de modelos (lineales, GLM, árboles, boosters, MLP, blends) |
+| `notebooks/Fase4_Variables.ipynb` | Fase 4: ingeniería de variables sobre la rama lineal y CatBoost |
+| `notebooks/Fase5_Ajuste.ipynb` | Fase 5: ajuste de hiperparámetros y conjunto final (en curso) |
+| `submissions/submission_Manuel_Tijeras.csv` | Entrega final (pendiente; se genera en la Fase 6) |
 | `decisiones.md` | Bitácora: lo decidido, lo descartado y lo medido en cada fase |
 | `contexto.md` | Instrucciones y reglas metodológicas que se le dan al asistente de IA (Claude) al empezar cada chat |
 | `docs/enunciado_practica1.pdf` | Enunciado de la práctica |
@@ -33,24 +31,39 @@ Práctica 1 de Ingeniería del Conocimiento (UCAM, curso 2026-27): modelo de reg
 | 2. Preprocesado | Cerrada |
 | 3. Línea base y comparación de modelos | Cerrada |
 | 4. Ingeniería de variables | Cerrada |
-| 5. Ajuste de hiperparámetros y conjunto final | Cerrada |
-| 6. Submission y validación | Cerrada: Ridge + EBM + MLP con CV 52,14 (control 52,03) |
-| 7. Memoria y vídeo | En curso: la memoria es un documento Word aparte (sin código); del vídeo, la parte 1 está grabada |
+| 5. Ajuste de hiperparámetros y conjunto final | En curso (cuaderno listo, pendiente de ejecutar en Colab) |
+| 6. Submission y validación | Pendiente |
+| 7. Notebook final, memoria y guion del vídeo | Pendiente |
 
-Modelo final: 0,5 Ridge + 0,2 EBM + 0,3 red neuronal MLP, los tres sobre log(precio) con Duan por marca.
-- **Ridge:** splines de 7 nodos (10 para el peso), alpha 3, todas las variables categóricas y la pendiente del peso por estación y por categoría.
-- **EBM** (*Explainable Boosting Machine*, librería `interpret`): un modelo aditivo aprendido con boosting, sin interacciones, con 8 bolsas.
-- **MLP:** una capa de 32 neuronas, media de 3 semillas.
+## Resultados hasta ahora
 
-Validación cruzada (5 folds x 3 repeticiones, semilla 42): RMSE 52,14. Como referencia: CV de control 52,03, mezcla de la Fase 5 52,33, Ridge de la Fase 5 52,37 y referencia de la Fase 2 54,05. En el test oculto: 55,312 (la mezcla de la Fase 5 dio 55,681).
+Validación cruzada: KFold de 5 particiones con mezcla, semilla 42; los finalistas se confirman con las semillas 123 y 2024 (15 pares por fold). Métrica de decisión: RMSE medio de folds, en euros y en la escala original.
 
-Todos los notebooks leen `train-1.csv` y `test-1.csv` de su misma carpeta y, si no están, los descargan de `data/`: en un Colab nuevo basta con «Ejecutar todas». Todos están guardados con sus salidas, así que también se pueden leer sin ejecutarlos. Solo `Fase6` genera la entrega; `Fase4` y la mezcla de la `Fase5` guardan, al ejecutarse, ficheros intermedios con otro nombre (`_ridge`, `_mezcla`) que no se suben a la repo. `Fase6` instala `interpret-core` (la EBM) si falta y tarda unos 10 minutos. El de ensamblados necesita además `pip install catboost`, y el de la mezcla Gamma + LightGBM, `pip install optuna`.
+| Modelo | RMSE CV (semilla 42) | RMSE web |
+|---|---|---|
+| Regresión lineal + one-hot (referencia) | 54,25 (OOF) | 56,535 |
+| GLM Tweedie (p = 1,5, enlace log) + `log1p(weight_kg)` | 52,638 | 55,484 |
+| GLM con variables nuevas (spline de `shipping_cost` + raíz de `margin`) | 52,305 | no subido |
+| CatBoost (log + corrección de Duan, categóricas nativas) | 52,847 | no subido |
+| Blend: GLM con variables nuevas + CatBoost (media simple) | 52,301 (media de 3 semillas: 52,345) | no subido |
 
-## Cómo trabajar
+Lecturas principales:
+- El log solo funciona si el modelo ve `log1p(weight_kg)`; al revertirlo hay que corregir el sesgo (smearing de Duan).
+- El preprocesado aporta poco (0,2–0,6 €); la ganancia viene del objetivo en escala log y, algo menos, de las variables nuevas.
+- La cola de precios (los 43 precios > 500 €) concentra ≈ 25 % del error cuadrático; las variables no corrigen ese sesgo.
+- La validación adversaria train/test da AUC 0,52, así que la CV es un buen reflejo del test (en la web sale ≈ 2,7 € peor que la CV).
 
-1. Antes de empezar, leer `decisiones.md`: no se repite nada que ya esté decidido o descartado ahí.
-2. Si se trabaja con un asistente de IA, pegarle `contexto.md` como instrucciones y adjuntarle `decisiones.md`, para que todos partamos de las mismas reglas.
-3. Los notebooks están pensados para Google Colab: abrirlos y ejecutar de arriba abajo (descargan los CSV solos).
-4. Todas las pruebas usan las mismas particiones (KFold 5x3, `random_state=42`). Una mejora solo cuenta si supera la desviación entre folds.
-5. Al cerrar una fase, actualizar `decisiones.md` en el mismo commit que el notebook.
-6. Cada cambio en una rama propia y con pull request, para no pisar el trabajo de otro.
+Modelo final: [COMPLETAR tras la Fase 5]. RMSE final en la web: [COMPLETAR].
+
+## Cómo reproducirlo
+
+1. Leer `decisiones.md` antes de empezar: no se repite nada que ya esté decidido o descartado ahí.
+2. Los notebooks están pensados para Google Colab: abrirlos y ejecutar de arriba abajo (descargan los CSV solos si no los encuentran en la carpeta).
+3. Todas las pruebas usan las mismas particiones (KFold 5, `random_state=42`). Una mejora solo cuenta si supera el ruido entre folds, con comparaciones pareadas.
+4. Todo el preprocesado y la creación de variables van dentro de un `Pipeline` de scikit-learn y se ajustan dentro de cada fold (sin fuga de datos). `id` no es variable predictora.
+5. Dependencias principales (Colab): python 3.13, numpy 2.4, pandas 2.2, scikit-learn 1.6, catboost 1.2, lightgbm 4.6, xgboost 3.4.
+6. La Fase 5 guarda sus resultados en Drive (`UCAM_Fase5/`) y se puede reanudar si Colab se desconecta.
+
+## Uso de la web de puntuación
+
+La web (https://ic2526p1.streamlit.app/) se usa para ajustar el modelo, con nombre Manuel Tijeras y modalidad Presencial. En la Fase 5 los envíos son automáticos desde Colab y quedan registrados en `registry.jsonl`; el detalle irá en la memoria y en el vídeo.

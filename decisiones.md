@@ -1,26 +1,28 @@
 # Decisiones del proyecto: predicción de `price` (Práctica 1, Ingeniería del Conocimiento)
 
 > Bitácora viva. Se actualiza al cerrar cada fase. Si un dato se contradice con una fase posterior, manda la entrada más reciente.
+> Última actualización: 2026-12-05 (Fase 4 cerrada con CatBoost y blend ejecutados en Colab).
 
 ## 1. Contexto fijo (del enunciado)
 - Problema: regresión. Predecir `price` (euros) de productos de e-commerce.
 - Datos: train-1.csv (con `price`) y test-1.csv (sin `price`, es el que hay que predecir).
-- Métrica de evaluación: RMSE sobre el test oculto, escala original (euros). Menor es mejor.
+- Métrica de evaluación: RMSE sobre el test oculto, escala original (euros). Menor es mejor. Usar el RMSE de la web como definitivo.
 - Umbral: un RMSE de 57 o inferior equivale a un 5. La nota máxima depende de los resultados de todos los grupos.
 - Reparto de nota: 80 % rendimiento, 20 % vídeo (máx. 10 min, YouTube "oculto").
 - Entrega: `submission_NombreAlumno.csv` (columnas `id`, `prediction`; una fila por id de test) + notebook .ipynb con portada (nombre y URL del vídeo).
-- Comprobación de puntuación: https://ic2526p1.streamlit.app/. No se usa para ajustar el modelo: los candidatos se eligen con la CV y la web solo los comprueba (un envío por candidato) y desempata entre los que empatan en la CV (ver Fase 6).
+- Comprobación de puntuación: https://ic2526p1.streamlit.app/ .
+- Nombre para la web y el submission: **Manuel Tijeras**. Modalidad en la web: **Presencial** (siempre).
 
-## 2. Hechos verificados sobre los datos (fase 0, revisión inicial; confirmados y ampliados en la Fase 1)
+## 2. Hechos verificados sobre los datos (fase 0, revisión inicial)
 - train: 8.000 filas x 16 columnas. test: 2.000 filas x 15 columnas (las mismas, sin `price`).
 - `id` es único, sin solapamiento entre train y test. No es predictora.
 - Sin filas duplicadas en train.
 - Variables categóricas (7): category (6), brand (6), brand_tier (3: Budget/Media/Premium), material (5), season (4), channel (2: Online/Retail), country (4: ES/FR/IT/PT). Las categorías de test son las mismas que las de train.
 - Variables numéricas (7): weight_kg, rating, reviews, shipping_cost, margin, discount, is_promo (0/1).
-- Faltantes: solo `material` (252 filas = 3,15 % en train; 58 = 2,9 % en test). Sin otras columnas con faltantes.
+- Faltantes: solo `material` (3,15 % en train, 2,90 % en test). Sin otras columnas con faltantes.
 - Rangos: weight_kg 0,05–21,5 (mediana 0,80); rating 2,15–5; reviews 3–1.578; shipping_cost 0–7,97; margin 0,05–0,58; discount 0–0,45.
-- Objetivo `price`: media 158,0; mediana 139,8; desviación 78,7; mín 29,96; máx 1.238,25; asimetría 2,88 (cola larga a la derecha).
-- Correlación lineal con `price`: weight_kg 0,57; shipping_cost 0,37; margin 0,24; discount -0,16; is_promo -0,14; reviews 0,11; rating 0,10.
+- Objetivo `price`: media 158,0; mediana 139,8; desviación 78,7; mín 29,96; máx 1.238,25; asimetría 2,88 (cola larga a la derecha). 43 filas con price > 500 y 108 con price > 400.
+- Correlación lineal con `price` (preliminar): weight_kg 0,57; shipping_cost 0,37; margin 0,24; discount -0,16; is_promo -0,14; reviews 0,11; rating 0,10.
 
 ## 3. Referencias iniciales (no definitivas)
 Medidas con 5-fold CV aleatoria (semilla 42), imputación por moda + one-hot de las categóricas, sin ajuste de hiperparámetros. Sirven solo para orientarse.
@@ -36,251 +38,207 @@ Medidas con 5-fold CV aleatoria (semilla 42), imputación por moda + one-hot de 
 Lecturas provisionales:
 - Ya hay modelos por debajo de 57 en CV, pero no hay mucho margen y la CV puede no coincidir con el test oculto.
 - Invertir el log sin corregir el sesgo puede destrozar el RMSE (caso de la regresión lineal). Hay que tratarlo bien si se usa.
-- El RMSE (≈ 54) es muy superior al MAE (≈ 35): la cola de precios altos domina el error. Es el punto clave a trabajar. (Cifras de la Fase 0; recalculadas con la CV congelada en la Fase 2: lineal 54,063 de RMSE y 34,803 de MAE.)
+- El RMSE (≈ 54) es muy superior al MAE (≈ 35): la cola de precios altos domina el error. Es el punto clave a trabajar.
+- Reproducido en Fase 1: regresión lineal + one-hot (moda), 5-fold seed 42 → RMSE 54,25 / MAE 34,81 (coincide).
+- Convención de RMSE: "RMSE OOF" = RMSE de todas las predicciones fuera de fold juntas (cifra de la Fase 1, 54,255 en LR). "RMSE media de folds" = media de los RMSE de cada fold (54,103 en LR); sale algo menor. En las Fases 2 y 3 se reportan ambas.
 
 ## 4. Decisiones por fase
 
-### Fase 1: EDA (CERRADA)
-**Notebook:** `notebooks/Fase1_EDA_Colab.ipynb` (gráficos en la sección 6; la sección 8 resume los números clave para comparar con esta bitácora).
+### Fase 1: EDA (CERRADA, 2026-12-02)
+Notebook: `Fase1_EDA.ipynb` (+ 11 figuras en `Fase1_figuras.zip`). Semilla 42.
 
-**Entorno.** Colab del alumno: pandas 2.2.3, numpy 2.4.6, scikit-learn 1.6.1, scipy 1.16.3, matplotlib 3.10.0. Entorno de Claude: pandas 3.0.6, numpy 2.5.4, scikit-learn 1.9.1, scipy 1.18.1, matplotlib 3.11.2. Los resultados coinciden salvo en el AUC adversario (tercer decimal).
+**Decisiones tomadas**
+- CV aleatoria KFold(5, shuffle, seed=42) como validación base: la validación adversaria train/test da AUC 0,52 (semillas 0/1/2: 0,523 / 0,515 / 0,509), sin shift relevante. Test no tiene categorías nuevas.
+- `id` fuera de las predictoras (sin orden informativo: Spearman con price = -0,002). Nota: un clasificador adversario con `id` separa train y test con AUC ≈ 1,0 solo porque los ids de train son 0-7999 y los de test 8000-9999; es un artefacto, no un problema.
+- `material` faltante (3,2 % train / 2,9 % test): sin señal en price (Mann-Whitney p=0,87). El tratamiento definitivo se mide en Fase 2 (categoría "desconocido" vs moda).
+- `brand_tier` es función exacta de `brand` (A,B = Premium; C,D = Media; E,F = Budget): redundante. Se medirá en CV si se mantiene.
+- Cola de precios como foco: el 1 % más caro = 31 % de la varianza de price y 34 % del SSE de la regresión lineal; RMSE 54,25 → 44,34 sin ese 1 %.
+- Ruido multiplicativo (coef. de variación de price casi constante 0,37–0,43 entre deciles de peso; asimetría 2,88 → 0,37 con log): justifica comparar log con corrección de sesgo en Fase 3.
 
 **Hechos medidos**
-- Precio: asimetría 2,88; con log 0,37; curtosis 19,29. Percentiles: p50 139,8; p95 298,7; p99 427,9.
-- Cola (cada fila es un recuento independiente; % de la varianza total): price>300: 392 filas, 54,3 %; >400: 108 filas (1,35 %), 35,1 %; >500: 43 filas, 24,7 %; >700: 10 filas, 13,1 %.
-- Cola >400: 37 % Electrónica, 23 % Hogar, 50 % Premium; mediana weight_kg 2,94 (global 0,80). Con weight_kg>3 (396 filas) precio medio 300,0.
-- Ruido proporcional (hipótesis): precio medio por decil de peso 109,9 → 261,4; coeficiente de variación (std/media) entre 0,37 y 0,43 en los 10 deciles. No es prueba (la std del decil mezcla ruido y efecto del peso).
-- Correlación Pearson con price: weight_kg 0,57; shipping_cost 0,37; margin 0,24; discount -0,16; is_promo -0,14; reviews 0,11; rating 0,10. Entre predictoras solo destacan weight_kg–shipping_cost (0,28) y discount–is_promo (0,80).
-- weight_kg: asimetría 4,25 (0,00 con log). El log NO mejora la correlación lineal con price: 0,569 lineal; 0,523 log-peso; 0,536 log-precio; 0,557 log-log.
-- Categóricas con señal (ANOVA y Kruskal p<1e-30): brand_tier (Premium 175,2 vs Budget 142,9), brand (142,3 a 176,4), category (Electrónica 184,9 vs Belleza 138,2). Débiles: season (p=0,0014), channel (p=0,018). Sin señal en precio medio: country (p=0,34), material (p=0,085).
-- Faltante de material: precio medio 152,7 (n=252) vs 158,2 (n=7.748); Welch p=0,18, IC95 % de la diferencia [-13,6; +2,6]; permutaciones (10.000, semilla 42) p=0,28. Sin dependencia de category, brand_tier, channel, country, season (χ² p entre 0,14 y 0,95; % de faltantes entre 2,4 % y 3,8 %). Poca potencia (252 filas): no es prueba de ausencia de efecto.
-- Pendiente log-log precio~weight_kg: 0,27–0,32 por categoría, 0,29–0,31 por tier: sin indicio de interacciones con el peso.
-- Redundancias exactas: brand_tier = f(brand) (A,B Premium; C,D Media; E,F Budget); is_promo = (discount > 0,18).
-- Truncados (train/test): rating==5: 288/70; margin==0,05: 20/0; discount==0: 79/7; shipping_cost==0: 25/12.
-- Train vs test: numéricas muy parecidas (solo discount KS p=0,029, por más ceros en train: 1,0 % vs 0,35 %). Sin categorías nuevas. Desplazamiento leve en category y channel (Online 70,2 % → 75,8 %; Electrónica 20,5 % → 23,1 %; Belleza 9,8 % → 12,8 %). Test con peso máximo 12,78 (train 21,51).
-- Validación adversaria (HistGradientBoosting, 5 folds, 3 semillas, sin id): AUC medio ≈ 0,52 (0,52 ± 0,01 según semilla y versión de sklearn); nulo con etiquetas permutadas ≈ 0,49–0,51 (3 permutaciones). Variable más útil para separar: category (importancia por permutación, orientativa).
-- id sin deriva (corr con price -0,008). id no es predictora.
+- price: media 158,0; mediana 139,8; std 78,7; p99 = 427,9; máx 1.238,25; curtosis exceso 19,3. >300: 392 filas; >400: 108; >500: 43; >700: 10.
+- Correlación (Pearson / Spearman): weight_kg 0,57 / 0,54; shipping_cost 0,37 / 0,40; margin 0,24 / 0,28; discount -0,16 / -0,17; is_promo -0,14 / -0,15; reviews 0,11 / 0,13; rating 0,10 / 0,12. corr(discount, is_promo) = 0,80; is_promo ≈ (discount > 0,18).
+- Categóricas (rango de medias): category 46,7 €; brand 34,1; brand_tier 32,3; season 8,3 (p=0,001); material 7,2 (p=0,08); country 5,9 (p=0,34); channel 4,5 (p=0,018). Electrónica 184,9 € de media vs Belleza 138,2 €.
+- Importancia por permutación (HistGB, 1 hold-out, orientativa; aumento de RMSE en €): weight_kg 22,8; margin 6,2; shipping_cost 5,2; category 4,6; discount 1,7; brand 1,4; reviews 1,4; rating 0,7; resto ≈ 0.
+- Interacciones visibles: peso × category (más fuerte en Electrónica), category × brand. Precios > 500 sobre-representados en Electrónica (+16,7 pp), MarcaB (+18,5 pp) y Premium (+23,8 pp); peso mediano 4,7 kg.
+- Train vs test: la mezcla de category (p<0,001) y channel (Online 70,2 % → 75,8 %, p<0,001) es distinta; material p=0,025; discount KS p=0,029. Efecto nulo sobre el precio medio esperado (157,98 con la mezcla de test vs 158,00 con la de train). Máx weight_kg test 12,8 vs 21,5 train; weight > 5: 1,00 % test vs 1,03 % train.
 
-**Decisiones**
-- Validación: KFold aleatorio 5x3, random_state=42, congelado en SPLITS (mismas particiones para todas las pruebas). Aparte, una CV de control con random_state=2026, solo para confirmar, no para elegir.
-- No se eliminan outliers del train (el test tendrá casos similares).
-- No se eliminan filas con faltantes de `material`.
-- `id` no es predictora.
-- Tratamiento de la cola = punto clave: comparar en CV objetivo directo, log con corrección de sesgo y pérdidas robustas; métricas siempre en euros.
-- Se mantienen todas las variables como candidatas; ninguna se elimina por el EDA.
+**Descartado en esta fase**
+- Nada descartado todavía como variable (se decide en CV). Parecen aportar poco: country, channel, season, material, is_promo.
 
-**Hipótesis a medir en CV (NO decididas)**
-- Fase 2: tratamiento de `material` (categoría "Desconocido" vs imputación por moda vs excluir la variable); con/sin `brand_tier`; con/sin `is_promo`; con/sin `country`; codificación (one-hot vs categóricas nativas); escalado para modelos lineales.
-- Fase 4: log de weight_kg y reviews; shipping_cost/weight_kg; interacciones (categoría x brand_tier).
-- Opcional: folds estratificados por tramos de precio (para repartir la cola).
+**Pasa a fases siguientes**
+- F2: tratamiento de material; ¿quitar brand_tier?; ¿mantener is_promo junto con discount?
+- F3: objetivo directo vs log con corrección de sesgo vs Huber, con las mismas particiones.
+- F4: log(weight_kg), log(reviews), shipping_cost/weight_kg, weight × category, brand × category, indicador discount > 0,18.
+- F5: confirmar la CV con otra semilla; vigilar la cola con los pocos casos > 500.
 
-### Fase 2: Preprocesado (CERRADA)
-**Notebook:** `notebooks/Practica1_Parte2_Preprocesado.ipynb` (figuras 09–10 en F2.5; F2.6 comprueba todas las cifras).
-**Entorno de referencia:** Colab del alumno (pandas 2.2.3, numpy 2.4.6, scikit-learn 1.6.1). HGB difiere ~0,1 € en otras versiones de sklearn (en el entorno de Claude, 1.9.1); el lineal coincide. F2.2 ejecutado dos veces en Colab: idéntico.
-**Decisiones**
-- Validación: KFold aleatorio 5x3, random_state=42, congelado en SPLITS. CV de control con random_state=2026, solo para confirmar, no para elegir.
-- Conjunto de trabajo (punto de partida): sin material, brand_tier, is_promo ni country (empates; se elige lo simple). Quedan category, brand, season, channel + 6 numéricas. Reabrir en fase 5 con hiperparámetros ajustados (HGB reducido: +0,073 y +0,058 en las dos semillas; pista, no evidencia).
-- Codificación: one-hot (nativas HGB: -0,267 ± 0,434, 9/15; empate).
-- Escalado: estandarizar solo en la rama lineal (medido: sin efecto). Árboles sin escalar.
-- Objetivo: directo en el lineal. HGB: log + Duan es CANDIDATO: OOF -0,700 ± 0,668 (13/15) supera la regla; residuos de train -0,639 ± 0,734 (12/15) empate; en control, train -0,606 ± 0,947 (11/15) empate; OOF sin medir en control.
+### Fase 2: Preprocesado (CERRADA, 2026-12-02)
+Notebook: `Fase2_Preprocesado.ipynb` (+ `fase2_resumen.csv`, figura `f2_efecto_decisiones.png`). CV KFold(5, shuffle, 42); confirmación con semillas de CV 123 y 2024 (15 pares por fold). Modelos con hiperparámetros fijos (no ajustados): LinearRegression, Ridge(alpha=1), HistGB (defecto, random_state=42), ExtraTrees(200, min_samples_leaf=3). Versiones del sandbox: sklearn 1.9.1, pandas 3.0.5, numpy 2.5.3.
+
+**Decisiones tomadas (receta de preprocesado)**
+- Variables: conjunto B (12), sin `brand_tier` ni `is_promo`. Se mantienen country, channel, season y material.
+- `material`: imputación por la moda (empate técnico con "desconocido"; |Δ| ≤ 0,05 en los modelos principales).
+- Codificación: one-hot en lineales; TargetEncoder (dentro del Pipeline, con CV interna) en árboles. La codificación nativa de HGB es una alternativa equivalente.
+- Escalado: StandardScaler solo en lineales.
+- log1p: solo `reviews`.
+- Outliers de price: no se recortan por defecto. Hipótesis para F3: HGB con drop/clip de price>700 en entrenamiento.
+
 **Descartado**
-- Folds estratificados: bajan la std del RMSE (-29,7 % lineal, -23,4 % HGB) pero la de la diferencia lineal-HGB solo -2,3 % (umbral 10 %).
-- Pérdidas robustas: Huber lineal +0,460 ± 0,386; HGB absolute_error +0,374 ± 1,310; GBR Huber +0,353 ± 0,789 (mejoran ≤300 €, empeoran >300 €).
-- Log en el lineal con weight_kg sin transformar: RMSE ≈ 100; 6/15 folds >100 € (productos ≥18 kg, predicciones hasta 7.948 €).
-**Medido (CV congelada, media ± std de 15 folds)**
-- Lineal ref 54,063 ± 5,034 (MAE 34,803; R² 0,5256). HGB ref 54,625 ± 4,591 (MAE 35,431; R² 0,5150).
-- RMSE ≤300 / >300 €: lineal 38,802 / 173,403; HGB 40,999 / 166,923. El tramo >300 € aporta 49,8 % / 45,3 % del error cuadrático.
-- brand_tier y escalado en el lineal (mínimos cuadrados): predicciones idénticas (redundancia exacta).
-- Conjunto reducido frente a ref: lineal -0,009 ± 0,060; HGB +0,073 ± 0,391 (control: +0,018 ± 0,073 y +0,058 ± 0,376). Empate.
-**Pendiente:** log(weight_kg) para que el log funcione en el lineal (fase 4); medir log + Duan OOF con otra semilla (fase 5); reabrir conjunto completo y categóricas nativas con hiperparámetros ajustados (fase 5).
+- Quitar country/channel/season/material (conjunto C): LR/Ridge +0,052, HGB +0,139.
+- log1p(weight_kg): LR/Ridge +0,303.
+- Codificación ordinal como número en lineales: +2,214.
+- Indicador de faltante de `material`: idéntico a la categoría "desconocido" con one-hot.
+- Recortar price>500 en entrenamiento: empeora (HGB +0,20, ET +1,17, LR +0,10).
+- Escalado en árboles (sin efecto).
 
-> **Nota de numeración.** Los notebooks de Matteo agrupan las fases de esta bitácora: `Fase3_Modelado.ipynb` cubre las fases 3 y 4 (ingeniería de variables + comparación de modelos) y `Fase4_Tuning_y_Prediccion.ipynb` cubre la fase 5 (ajuste, mezcla y CV de control) y la primera entrega de la 6 (`submission_MatteoConcio_ridge.csv`). La entrega final la genera `Fase6_Modelo_final.ipynb`. Ambos ejecutados en Colab (pandas 2.2.3, numpy 2.4.6, scikit-learn 1.6.1) con las particiones congeladas (huella `0589e8baabcf`). Cifras: media ± std de 15 folds; diferencias emparejadas frente a la referencia lineal de la Fase 2 (54,054).
+**Métricas medidas (Δ RMSE en €, media por fold, 3 semillas, 15 pares; Δ<0 mejor)**
+- Receta vs referencia Fase 1: LR −0,223 (15/15); HGB+TE −0,236 (10/15); ET+TE −0,727 (14/15).
+- RMSE OOF semilla 42, receta: LR 54,022; HGB 54,541 (TE) / 54,464 (nativa); ET 54,902. Referencia Fase 1: 54,255 / 54,840 / 55,491.
+- B vs A: LR/Ridge −0,002; HGB +0,056; ET −0,079. C vs A: LR/Ridge +0,052; HGB +0,139; ET −0,326.
+- material desc vs moda: LR/Ridge +0,003; HGB +0,052; ET +0,039.
+- Codificación vs one-hot: TE LR +0,125 / HGB −0,292 / ET −0,633; nativa HGB −0,180; ordinal LR +2,214 / HGB −0,007 / ET −0,233.
+- log1p(reviews): LR/Ridge −0,221 (15/15), HGB 0 exacto, ET −0,022. log1p(weight_kg): LR/Ridge +0,303, HGB 0, ET +0,078.
+- Outliers: HGB drop>700 −0,464 (11/15), clip@700 −0,419 (13/15); LR/Ridge ≈ 0; ET drop>700 +0,094.
+- Peso de las 10 filas con price>700 (0,125 % de los datos): 18,0 % del SSE CV en LR (HGB 16,8 %, ET 18,1 %). RMSE OOF de LR: 54,25 con todas vs 49,16 sin ellas en la validación.
 
-### Fase 3: Línea base y comparación de modelos (CERRADA, `Fase3_Modelado.ipynb`, F3.3–F3.4)
-**Medido (hiperparámetros por defecto, variables de la Fase 4)**
-| Modelo | RMSE | dif. vs ref | Veredicto |
-|---|---|---|---|
-| Ridge sobre log(precio) + splines + Duan OOF | 52,383 ± 4,875 | -1,671 ± 0,752 (15/15) | MEJORA |
-| GradientBoosting log + Duan | 53,765 ± 4,908 | -0,289 ± 0,840 (11/15) | EMPATE |
-| Lineal ref Fase 2 (euros) | 54,054 ± 5,046 | — | referencia |
-| HGB log + Duan | 54,083 ± 4,781 | +0,029 ± 0,881 | EMPATE |
-| HGB euros (Fase 2) | 54,697 ± 4,677 | +0,643 ± 0,890 | EMPATE |
-| RandomForest log + Duan | 55,132 ± 5,128 | +1,078 ± 0,755 | EMPEORA |
-- GBR frente al Ridge con splines: +1,383 ± 0,580, 0/15 folds mejor → EMPEORA.
-**Decisión:** finalistas para el ajuste: Ridge log + splines y GradientBoosting log + Duan. Figura 12.
-**No probado en esta fase:** ExtraTrees (medido en la Fase 6: muy por detrás). LightGBM, XGBoost y CatBoost, medidos en la ampliación de la Fase 5.
+**Avisos**
+- El preprocesado aporta poco (0,2–0,6 € de RMSE). La palanca está en el objetivo/pérdida (F3) y en las variables nuevas (F4).
+- Las diferencias de ExtraTrees menores de 0,2 son ruido: en una prueba previa, solo reordenar las columnas movió ET|A|moda de 55,485 a 55,363.
+- La receta se eligió sobre la misma CV con la que se mide (algo optimista), aunque confirmada con 3 semillas.
+- El test tiene máximo 884,72: recortar los price>700 de entrenamiento puede perjudicar allí.
 
-### Fase 4: Ingeniería de variables (CERRADA, `Fase3_Modelado.ipynb`, F3.1–F3.2)
-**Hechos medidos**
-- Forma del efecto del peso (residuo de log(precio) sin el peso, 20 tramos): plano en pesos bajos frente a log(peso); casi recta frente a log(1+peso). Correlación del residuo: peso 0,522; log(peso) 0,549; raíz(peso) 0,564; log(1+peso) 0,566. Figura 11.
-- Pasos en el lineal sobre log(precio) con Duan OOF (frente a la ref.): peso crudo 101,565 (EMPEORA, confirma F2.3); log(peso) 54,073 (EMPATE); log(1+peso) 52,945 (-1,109 ± 0,696, MEJORA); + log(1+reviews) 52,656 (-1,398 ± 0,696); + splines cúbicas 5 nodos con Ridge alpha=1: 52,383 (-1,671 ± 0,752).
-- Aporte de cada paso frente al anterior: log→log1p del peso -1,129 ± 0,766 (14/15); + log1p(reviews) -0,288 ± 0,236 (12/15); + splines -0,273 ± 0,258 (13/15).
-**Decisiones**
-- Variables finales: category, brand, season, channel (one-hot) + log(1+weight_kg), rating, log(1+reviews), shipping_cost, margin, discount. Transformaciones fila a fila (sin fuga).
-- Objetivo del lineal: log(precio) con corrección de Duan sobre residuos OOF (CV interna de 5 folds dentro de cada fold).
-**Medido después (ampliación de la Fase 5):** shipping_cost/weight_kg e interacción category × brand_tier, ambos EMPATE.
+**Pasa a fases siguientes**
+- F3: objetivo directo vs log con corrección de sesgo vs Huber sobre esta receta; hipótesis del recorte price>700 (HGB); categóricas nativas en LightGBM/CatBoost.
+- F4: weight_kg sin log pero con interacciones (weight × category) y el resto de ratios.
 
-### Fase 5: Ajuste de hiperparámetros y conjunto final (CERRADA, `Fase4_Tuning_y_Prediccion.ipynb`, F4.1–F4.4)
-**Medido**
-- Ridge: rejilla nodos {4,5,6,8} × alpha {0,01; 0,1; 1; 10; 100}, 15 folds. Rango 52,374–52,631; mejor nodos=5, alpha=0,01: 52,374 ± 4,913 (-1,680 ± 0,756 vs ref, 15/15). Prácticamente igual que alpha=1 (52,383): la rejilla es plana.
-- GradientBoosting: búsqueda aleatoria de 15 combinaciones en la primera repetición (Duan in-sample), n_estimators=1500 con parada temprana. Confirmadas con 15 folds y Duan OOF: lr=0,1, depth=1, min_samples_leaf=5, subsample=0,7 → 52,779 ± 4,933; lr=0,05, depth=2, leaf=20, subsample=0,7, max_features=0,5 → 52,820 ± 4,776; por defecto 53,765.
-- Mezcla w·Ridge + (1-w)·GBR sobre predicciones OOF: mejor w=0,9, dif -0,001 ± 0,032 frente al Ridge → no supera el criterio.
-- CV de control (semilla 2026, huella `4156694060de`): ref 53,987 ± 6,408; final 52,317 ± 6,479; dif -1,670 ± 0,621 (15/15) → la mejora se confirma.
-**Decisiones**
-- Modelo final: Ridge (alpha=0,01) sobre log(precio), splines cúbicas de 5 nodos en las numéricas, Duan OOF. RMSE CV 52,374 (control 52,317), MAE 33,385, R² 0,5545.
-- Sin mezcla (empate: se elige lo simple).
-**Descartado:** mezcla Ridge + GBR; GBR ajustado como modelo final (52,779, peor que el Ridge).
-**Pendiente de la Fase 2:** conjunto completo de variables, reabierto en la ampliación (EMPATE); categóricas nativas, sin reabrir.
+### Fase 3: Línea base y comparación de modelos (CERRADA, 2026-12-04; ejecutada en Colab con LightGBM, XGBoost y CatBoost)
+Notebook: `Fase3_Modelos.ipynb` (ejecutado en Colab, incluye la celda 2b de boosters) + `fase3_resumen.csv` (279 variantes) + figura `f3_comparacion_modelos.png`. Receta de la Fase 2 fija, hiperparámetros FIJOS, KFold(5, shuffle, 42); finalistas confirmados con semillas de CV 123 y 2024 (15 pares). Entorno de las cifras de esta sección (**Colab, fuente de verdad**): python 3.13.18, numpy 2.4.6, pandas 2.2.3, scipy 1.16.3, sklearn 1.6.1, lightgbm 4.6.0, xgboost 3.4.1, catboost 1.2.10. Una primera ejecución en el sandbox (sklearn 1.9.1, sin boosters) dio cifras casi idénticas en las ramas principales (±0,02); la HistGB con categóricas nativas difiere más (mejor variante 53,832 en Colab frente a 53,624 en el sandbox; posible efecto de la versión de sklearn, sin comprobar). Referencia de todas las comparaciones pareadas: `LR|directo` (regresión lineal, receta F2). Hiperparámetros fijos de los boosters: LightGBM 300 árboles, lr 0,05, 15 hojas; XGBoost 300, lr 0,05, profundidad 4; CatBoost 500 iteraciones, lr 0,05, profundidad 6 (categóricas nativas).
 
-**Ampliación: boosters, SVM y ensamblados (`Fase5_Ensamblados_y_boosters.ipynb`, E.1–E.6)**
-Indicación del profesor: probar modelos ensamblados (mezcla de predicciones con pesos) y modelos no vistos en clase. Mismas particiones (huella `0589e8baabcf`) y variables finales; todo sobre log(precio) con Duan OOF. Boosters y SVM con hiperparámetros fijados a mano, sin búsqueda. Entorno: scikit-learn 1.9.1, LightGBM 4.7.0, XGBoost 3.4.1, CatBoost 1.2.10. Diferencias emparejadas frente al modelo final (52,374).
-- Variables (E.1): conjunto completo (material, brand_tier, country, is_promo) -0,044 ± 0,098 (10/15); log(1 + shipping_cost/weight_kg) +0,021 ± 0,034; category × brand_tier +0,097 ± 0,121; category × brand +0,154 ± 0,211. EMPATE en todas.
-- Individuales (E.2): CatBoost 52,863 (+0,489 ± 0,402, 2/15); LightGBM 4 hojas 53,115 (+0,741 ± 0,548, 1/15); XGBoost 53,128 (+0,754 ± 0,461, 1/15); HGB profundidad 2: 53,139 (+0,764 ± 0,387, 0/15); LightGBM por defecto 54,109 (+1,735 ± 0,429); SVM RBF C=0,3: 54,709 (+2,334 ± 0,978); SVM RBF C=1: 55,924 (+3,550 ± 0,905). Todos EMPEORAN.
-- Correlación de errores con el modelo final (E.3, repetición 1): boosters 0,983–0,991; SVM C=0,3: 0,958; RandomForest 0,952. Los modelos fallan en los mismos productos. Figura 14.
-- Mezcla con pesos fijos 80/20, final + otro (E.4): GBR +0,008 ± 0,066; CatBoost +0,013 ± 0,073; LightGBM +0,023 ± 0,108; SVM +0,088 ± 0,168; RF +0,128 ± 0,180. EMPATE en todas. Al 50/50 con SVM (+0,582 ± 0,430) o RF (+0,723 ± 0,433): EMPEORA.
-- Mezcla con pesos aprendidos fuera del fold, NNLS con suma 1 (E.5): final + GBR +0,004 ± 0,030; final + SVM +0,021 ± 0,031; final + RF +0,008 ± 0,019; 10 modelos +0,039 ± 0,053. EMPATE. Peso medio del modelo final entre 0,85 y 0,99.
-- Sin el modelo final (E.6) la mezcla sí ayuda entre modelos parejos: RF + SVM 54,283 frente a 54,709 del mejor componente (-0,426 ± 0,342), pero queda a +1,908 del modelo final.
-**Decisión:** el modelo final y el fichero de entrega no cambian. Ensamblado descartado con datos.
-**Descartado:** LightGBM, XGBoost, CatBoost, HGB y SVM como modelo final; mezclas de pesos fijos y aprendidos; conjunto completo de variables; ratio envío/peso; interacciones de categoría con marca y tier.
-**No probado:** stacking con metamodelo no lineal; mezcla en escala logarítmica; categóricas nativas. (La búsqueda de hiperparámetros de boosters y SVM se hizo después, en la Fase 6.)
+**Decisiones tomadas**
+- Métrica de decisión: RMSE medio de folds (se reporta también RMSE OOF, MAE y R²); diferencias pareadas por fold; con 15 pares (3 semillas) para finalistas.
+- **Pasan a F4/F5 estas ramas:** (1) modelo multiplicativo (log-log): GLM Tweedie p=1,5 con enlace log + `log1p(weight_kg)`, equivalente a Lasso/Ridge/LR con objetivo log + smearing de Duan + `log1p(weight_kg)`; (2) **CatBoost** con objetivo log + smearing con residuos fuera de muestra (CV interna) y categóricas nativas: sustituye a GBR como rama de boosting (mejor que GBR en las 3 semillas; GBR queda de reserva); (3) MLP (64,32) con `log1p(weight_kg)` y objetivo raíz cuadrada + smearing; (4) blend por media simple de 1-2 (GLM + CatBoost) o 1-3 (+ MLP). NNLS no mejora la media simple.
+- Objetivo: el log solo funciona si el modelo ve `log1p(weight_kg)`; sin él (lineales) el log empeora mucho. Con objetivo directo se mantiene la decisión de la Fase 2 (log1p solo en reviews).
+- Corrección del sesgo de retransformación: smearing de Duan (generalizado a cualquier transformación) o corrección lognormal (equivalentes); para modelos flexibles estimar el factor con residuos fuera de muestra (CV interna).
+- Función de pérdida: error cuadrático (con log+smearing en boosting). Pérdidas robustas no se adoptan.
+- No se recorta `price>700` en el entrenamiento (tampoco en los boosters nuevos).
+- Guarda de rango: en variantes con objetivo transformado, las predicciones se acotan al rango de precios de entrenamiento del fold.
 
-**Ampliación 2: mezcla Ridge + GLM Gamma + LightGBM aditivo (`Fase5_Mezcla_Gamma_LightGBM.ipynb`, M.1–M.7)**
-Mismas particiones y variables. Entorno igual al Colab de referencia (scikit-learn 1.6.1, pandas 2.2.3, numpy 2.4.6) + LightGBM 4.7.0 y Optuna 5.1.0; reproduce el Ridge exacto (52,374). Diferencias emparejadas frente al modelo final.
-- GLM Gamma con enlace log y splines (M.1), rejilla nodos {4,5,6,8} × alpha {1e-5…0,1}: mejor nodos=5, alpha=0,01: 52,338 ± 4,900 (-0,036 ± 0,122, 10/15) EMPATE. Con 8 nodos y alpha bajo se descontrola (hasta 111). Errores correlados con el Ridge al 0,999.
-- LightGBM aditivo (M.2–M.3): `interaction_constraints` con una variable por árbol, categóricas nativas, media de 5 semillas. Optuna (TPE, 150 pruebas, repetición 1): mejor objective=gamma, lr 0,18, 4 hojas, 134 árboles, min_child_samples 6. Con 15 folds: 52,639 ± 4,849 (+0,265 ± 0,271, 3/15) EMPATE. Correlación de errores con el Ridge 0,991.
-- Mezclas (M.4): pesos 0,30/0,45/0,25: 52,327 (-0,047 ± 0,100, 9/15); mejor rejilla 0,10/0,70/0,20 (optimista): 52,322 (-0,052 ± 0,117); pesos NNLS fuera del fold: 52,356 (-0,018 ± 0,104; pesos medios 0,20/0,62/0,18); parejas entre 52,323 y 52,347. Todas EMPATE.
-- CV de control (M.5, semilla 2026): Ridge 52,317; Gamma 52,307; LightGBM 52,642; mezcla 0,30/0,45/0,25: 52,288 (-0,030 ± 0,130, 10/15) EMPATE.
-- Fichero candidato `submission_MatteoConcio_mezcla.csv` (M.7; intermedio, no se guarda en la repo): validado; correlación 0,99935 con el del Ridge, diferencia absoluta media 1,43 € (máx. 20,80 €).
-**Decisión:** la mezcla mejora unas centésimas de forma sistemática (9-10/15 folds en las dos CV) pero por debajo del ruido: EMPATE. El fichero de entrega oficial sigue siendo el del Ridge; el de la mezcla queda como candidato para que el grupo decida cuál sube.
+**Descartado**
+- RandomForest, ExtraTrees (+0,52 y +0,76 vs LR directo, semilla 42; RF +0,573 en 3 semillas), SVR (+1,97 con log-w; +2,20 sin) y KNN (+3,56 a +4,13): peores que la regresión lineal.
+- XGBoost (mejor 53,211, Δ −0,612 en 3 semillas, 13/15), LightGBM (LGBM_huber 53,359, Δ −0,521, 11/15; LGBM_nat 53,442) y HistGB (HGB_te log+smearing inner 53,623, Δ −0,054, 9/15): mejoran a LR pero no superan a CatBoost ni al GLM; sin rama propia. Se reconsideran en F5 solo si el ajuste de CatBoost lo justifica. XGB_gamma directo (53,277; Δ −0,588 s42; 3/5 folds) sin mejora confirmada.
+- CatBoost con pérdida Huber (delta 60 €) y objetivo directo: 57,610 (+3,745 vs LR). Estima algo parecido a la mediana y destroza el RMSE.
+- Objetivo log sin corrección del sesgo; log en lineales sin `log1p(weight_kg)` (RMSE OOF ≈ 58,7, medido en el sandbox).
+- Box-Cox y Yeo-Johnson (λ por fold): no mejoran al log en los modelos finalistas (Yeo-Johnson solo sale mejor en RF y ET, ya descartados, y empata con log en CatBoost: 52,908 vs 52,847). Raíz cuadrada: solo mejor variante en MLP y SVR.
+- GLM Gamma/Poisson/Tweedie con enlace log sin `log1p(weight_kg)`: explotan (RMSE OOF 141,7 / 68,6 / 92,3) por extrapolar exp(lineal en peso).
+- HuberRegressor (+0,496 vs LR), absolute_error (GBR +0,912; HGB +0,969), HGB Poisson (+0,326) y HGB Gamma (+0,258): sin mejora frente a LR. GBR Huber (53,118, −0,746) no mejora a GBR (53,018).
+- Recorte (drop o clip) de `price>700` en entrenamiento: solo ayuda con objetivo directo y boosting, empeora todas las ramas con log y casi siempre el error en los 43 precios >500.
 
-### Fase 6: Submission y validación (CERRADA, `Fase4_Tuning_y_Prediccion.ipynb` F4.5 y `Fase6_Modelo_final.ipynb`)
-- Primera entrega (Ridge) entrenada con las 8.000 filas: `submission_MatteoConcio_ridge.csv` (la genera el notebook; intermedia, no se guarda en la repo).
-- Comprobaciones superadas: columnas `id`, `prediction`; 2.000 filas; id únicos e iguales a los de test-1.csv; sin NaN ni no finitos; todas > 0.
-- Predicciones del test: media 158,68 (train 158,00), mediana 147,80 (139,82), mín 51,86, máx 568,02 (train 1.238,25). Figura 13.
-- Comprobación en https://ic2526p1.streamlit.app/ (2 de diciembre): se subió el candidato de la **mezcla** (`submission_MatteoConcio_mezcla.csv`, predicciones 51,97–587,04). RMSE en el test oculto: **55,681** (por debajo del umbral de 57). Test oculto: 2.000 filas, precio 42,18–884,72.
-- Lectura: 3,35 € por encima de la CV (52,327), dentro de lo esperable. En la CV, 4 de los 15 folds superan 55,68 (rango 45,3–62,3); remuestreando los errores fuera de muestra en grupos de 2.000 filas, el RMSE cae entre 47,2 y 58,2 el 90 % de las veces y supera 55,68 el 18 %. No indica sobreajuste.
+**Métricas medidas (Colab; semilla 42: RMSE medio de folds ± std / RMSE OOF; Δ pareado frente a LR|directo)**
+- Líneas base: media 78,576 ± 4,257 (OOF 78,668); LR referencia Fase 1 54,103 ± 4,528 (OOF 54,255, reproducido); LR receta F2 53,865 ± 4,612 (OOF 54,022, reproducido; MAE 34,620; R² 0,5293).
+- GLM Tweedie(1,5) log-link + log1p(weight): 52,638 ± 4,402 (OOF 52,785; MAE 33,592; R² 0,5504). Gamma y Poisson iguales (52,650 / 52,640). Lasso_logw log + smearing: 52,650 ± 4,492 (OOF 52,803). LR/Ridge con log + smearing: 52,669 (OOF 52,820); con log naive: 52,98 (el smearing recupera ≈0,31).
+- **CatBoost** log + smearing inner: 52,847 ± 4,568 (OOF 53,005; MAE 33,894; R² 0,5471). MLP + log1p(weight), raíz + smearing: 52,974 ± 4,303 (OOF 53,114). GBR log + smearing inner: 53,018 ± 4,423 (OOF 53,165). XGB_te log lognormal inner: 53,211 (OOF 53,353). LGBM_huber log + smearing: 53,359. HGB_te log inner: 53,623. RF 54,387; ET 54,619; SVR_logw 55,836; KNN_logw 57,421 (mejores variantes).
+- Confirmación en 3 semillas (media de RMSE medio de folds; Δ medio, pares mejores de 15): GLM Tweedie 52,601 (−1,208; 15/15); Lasso log+smearing 52,603 (−1,206; 15/15); **CatBoost 52,950 (−0,859; 15/15)**; GBR 53,040 (−0,769; 14/15); MLP 53,109 (−0,700; 13/15); XGB 53,197 (−0,612; 13/15); LGBM_huber 53,288 (−0,521; 11/15); HGB_te 53,756 (−0,054; 9/15); RF 54,382 (+0,573; 4/15). CatBoost supera a GBR en las 3 semillas (52,847/52,982/53,021 vs 53,018/53,043/53,059), pero la diferencia es ≈0,09 €.
+- Efecto del objetivo dentro de cada modelo (mejor variante vs su objetivo directo, 15 pares): Lasso_logw −1,495 (15/15); GBR −0,815 (15/15); HGB_te −0,726 (13/15); MLP_logw −0,633 (13/15); XGB_te −0,482 (13/15); CatBoost −0,383 (12/15); RF −0,029 (8/15).
+- Recorte de `price>700` (Δ medio de 15 pares, negativo mejor; drop / clip) en boosters nuevos: con objetivo directo LGBM_nat −0,253 / −0,290; XGB_te −0,100 / −0,162; CatBoost −0,114 / −0,195 (antes: HGB_nat −0,403 / −0,417; GBR −0,251 / −0,341; ET +0,155 / −0,031). Con log+smearing: LGBM +0,188 / +0,084; XGB +0,256 / +0,020; CatBoost +0,249 / +0,057; todos peores. RMSE en las 43 filas >500 con CatBoost log: 374,3 → 385,1 (drop).
+- Blending (media de 3 semillas; top-k por RMSE s42 de los finalistas; mejor individual 52,601): media top-2 (GLM+CatBoost) 52,413 (Δ −0,188 vs mejor individual; 12/15); media top-3 (+MLP) 52,432 (−0,169; 12/15); media top-4 (+GBR) 52,431 (−0,171; 10/15); NNLS top-3 52,446 (−0,155; 13/15); NNLS top-5 52,470; NNLS 8 finalistas 52,450. Pesos NNLS (semilla 42): GLM 0,480; CatBoost 0,222; MLP 0,148; HGB_te 0,126; GBR 0,025; XGB/LGBM/RF 0. Ganancia total del blend frente a LR directo: ≈ −1,38 €.
+- Cola (OOF, semilla 42): los mejores modelos predicen de media 353–390 € en las 43 filas >500 (real 659,2; GLM 390,0; CatBoost 352,8; MLP 358,4; GBR 359,0). SSE de los 10 precios >700: 18,2–18,9 %; de los 43 >500: 25,3–26,7 %; del 1 % más caro: 31,6–32,9 %; del 5 % más caro: 48,5–49,5 %. RMSE sin los 43 >500: 45,60–45,79. Sesgo (pred−real) GLM: <150 +17,4; 150-300 −12,4; 300-500 −83,4; >500 −269,2 (CatBoost: +18,3 / −11,7 / −87,3 / −306,5). RMSE por tramo GLM: 31,8 / 47,6 / 121,2 / 362,1. Por category (GLM): RMSE Electrónica 61,05 (27,5 % del SSE), Deporte 60,20, Hogar 52,57, Juguetes 47,89, Moda 45,58, Belleza 42,84; sesgo ≈ 0 en todas.
+- Corrección del sesgo (sandbox, RMSE OOF medio sobre modelos; esa celda quedó sin salida en la ejecución de Colab): log naive − directo = +1,29; smear − naive = −0,24; lognormal − smear = +0,01.
 
-**Modelo final (`Fase6_Modelo_final.ipynb`, F6.1–F6.4).** Misma mezcla 0,30/0,45/0,25; el LightGBM aditivo no cambia. Tres cambios en el Ridge y el GLM Gamma:
-1. Todas las categóricas: `material` (con «Desconocido» para los vacíos), `country`, `is_promo`.
-2. En el Ridge, factor de Duan por marca (media de exp(residuo OOF) por marca; de 1,023 en MarcaE a 1,058 en MarcaB).
-3. Pendiente del peso por estación y por categoría: log(1 + peso) estandarizado × indicador de cada nivel.
+**Avisos**
+- Las diferencias entre las ramas 1-3 (≈0,3–0,5 €) son comparables al ruido de la CV; la clara es la brecha de ≈1,2 € de la rama log-log frente a LR directo y la de ≈0,86 € de CatBoost. El blend (≈0,17–0,19 € sobre el mejor individual) es pequeño pero consistente.
+- La rama se ha elegido sobre la misma CV con la que se mide (algo optimista), aunque confirmada con 3 semillas. Hiperparámetros sin ajustar: el orden puede cambiar en F5 (CatBoost, con 500 iteraciones y profundidad 6 sin ajustar, es el candidato con más margen).
+- Subida a la web (2026-12-04): solo la rama log-log (GLM Tweedie), 55,484 (CV OOF 52,785; gap ≈ +2,70). Referencia: LR directo dio 56,535 con 54,25 de CV (gap ≈ +2,3). CatBoost y el blend no se han subido.
+- En el `Fase3_Modelos.ipynb` guardado, las celdas de las tablas de tratamiento del objetivo y de pérdidas robustas quedaron sin salida (se perdió al reconectar Colab) y la salida del barrido inner no muestra la línea de CatBoost; los resultados sí están en `fase3_resumen.csv`. Si hacen falta esas tablas para la memoria, reejecutar esas celdas.
 
-**Medido (diferencias emparejadas, mismas particiones)**
-- Paso intermedio (1 + 2): CV 52,274 (control 52,218); frente a la mezcla de la Fase 5: -0,053 ± 0,071 (10/15) y -0,070 ± 0,076 (13/15). EMPATE.
-- Modelo final (1 + 2 + 3): **CV 52,173 ± 4,857** (control **52,098 ± 6,320**). Frente a la mezcla de la Fase 5: -0,154 ± 0,241 (11/15) EMPATE; en la CV de control -0,189 ± 0,165 (14/15) MEJORA.
-- Cribado de pendientes numérica × categórica (42 pares, KFold 5 con semilla 7): las mejores, peso × categoría (-0,085 ± 0,150) y peso × estación (-0,073 ± 0,059). Confirmadas después con las dos CV de 15 folds (arriba). Interacciones categórica × categórica: todas EMPATE (mejor: category × material, -0,051 ± 0,156).
-- Hiperparámetros con todas las variables, sin mejora: rejilla nodos {4,5,6,7} × alpha {0,001…10} en el Ridge (rango de las 6 mejores 52,290–52,307; la de siempre, 5 nodos y alpha 0,01, en 52,296) y nodos × alpha {0,001…0,1} en el Gamma (mejor, la de siempre: 52,299). LightGBM aditivo con todas las variables e interacciones opcionales de peso con estación y categoría (Optuna, 120 pruebas, repetición 1): mejor 52,545 frente a 52,577 del actual en los mismos folds, sin interacciones; no se cambia. Pesos de la mezcla: planos entre 0,25–0,45 de Ridge (52,170–52,175); NNLS fuera del fold, peor (52,242).
-- Picos de precio: el 1 % de las filas con más error aporta el 39 % del error cuadrático. Un clasificador LightGBM con todas las variables no los anticipa (AUC 0,545 fuera de muestra).
-- Fichero: predicciones 50,86–582,07 € (media 158,65; train 158,00); correlación 0,99821 con el de la mezcla, diferencia absoluta media 2,20 € (máx. 45,91 €). Comprobaciones de formato superadas.
-- Comprobación en la web (3 de diciembre), una vez fijada la decisión: **55,624**, frente a 55,681 de la mezcla de la Fase 5 (el paso intermedio había dado 55,621). Las diferencias en la web entre estas variantes (centésimas) quedan muy por debajo de su incertidumbre: con 2.000 filas y errores tan dispersos, el RMSE del test varía varios euros de una muestra a otra (Fase 6, lectura de la mezcla).
-**Decisión (primera):** se entrega esta mezcla nueva, elegida con validación cruzada. Sustituida después por el Ridge (ver la comparación por algoritmo).
-**Descartado:** cambios de nodos y alpha; LightGBM con todas las variables o con interacciones; pesos aprendidos.
+**Pasa a fases siguientes**
+- F4: ingeniería de variables en espacio log sobre la rama log-log (donde las interacciones ayudan más, al ser lineal) y sobre CatBoost: log(weight_kg) en variantes (log vs log1p), weight × category, brand × category, shipping_cost/weight_kg, indicador discount>0,18, margin. Atacar el sesgo a la baja en los precios altos (tramo >300; −269 € a −306 € en >500).
+- F5: ajustar alpha y power del GLM Tweedie / Lasso, hiperparámetros de CatBoost (profundidad, learning rate, iteraciones, l2), MLP, y los pesos del blend; confirmar con otra semilla.
+- Subida a la web: hecha para la rama log-log (55,484). El blend GLM + CatBoost se sube más adelante (Fase 5/6), una vez ajustado.
 
-**Comparación por algoritmo (3 de diciembre).** Todos con las mismas variables del modelo final (todas las categóricas; los lineales, también con la pendiente del peso por estación y categoría). Los boosters LightGBM y XGBoost, con objetivo gamma; CatBoost, HistGradientBoosting, Random Forest y SVM, sobre log(precio) con Duan por marca. Búsqueda en rejilla con la repetición 1 de la CV congelada (99 configuraciones, más una segunda ronda en los bordes de la rejilla); los mejores parámetros se confirman con los 15 folds. Después se entrena cada uno con las 8.000 filas y se sube una vez a la web, solo para verlo.
+### Fase 4: Ingeniería de variables (CERRADA, 2026-12-05; ejecutada en Colab, rama lineal y CatBoost)
+Notebook: `Fase4_Variables.ipynb` (ejecutado en Colab; ≈ 35 min en total: ≈ 2 min la parte lineal y ≈ 33 min la de CatBoost, porque solo hubo que medir la semilla 42 al no preseleccionarse ninguna hipótesis) + `fase4_resumen.csv` (207 filas, escrito por el notebook en Colab) + figura `f4_comparacion_variables.png`. Protocolo: receta de la Fase 2; hiperparámetros FIJOS (los de la Fase 3); KFold(5, shuffle, 42); confirmación con semillas 123 y 2024 (15 pares); semillas NUEVAS 7 y 2025 (10 pares) solo para confirmar la combinación elegida; referencias pareadas: `LR|directo` y la base de cada rama sin variables nuevas. Las variables se crean en un transformador (`FE`) dentro del Pipeline, ajustado solo con X del entrenamiento del fold (no usa `price` ni `id`). Entorno de las cifras (**Colab, fuente de verdad**): python 3.13.18, numpy 2.4.6, pandas 2.2.3, scipy 1.16.3, sklearn 1.6.1, catboost 1.2.10. Las cifras de la rama lineal coinciden al milésimo con las de una ejecución previa en el sandbox (sklearn 1.9.1), y las bases con la Fase 3 (GLM 52,638 ± 4,402; LR 53,865; CatBoost 52,847 ± 4,568).
+Regla de entrada (fijada antes de mirar los resultados): Δ medio de 15 pares < −0,05 € y mejora en ≥ 10/15 pares; combinación hacia delante (la variable se queda si mejora a la combinación actual ≥ 0,02 € y en ≥ 9/15 pares); confirmación en semillas nuevas (Δ < 0 y ≥ 6/10 pares). Para CatBoost solo se confirman en 3 semillas las hipótesis con Δ(s42) ≤ −0,05.
 
-| Modelo (mejores hiperparámetros) | CV 5×3 | Web |
-|---|---|---|
-| Mezcla nueva | 52,173 | 55,624 |
-| GLM Gamma (alpha 0,01, 5 nodos) | 52,204 | 55,636 |
-| Ridge (alpha 3, 7 nodos) | 52,220 | 55,436 |
-| SVM RBF (C 5, gamma 0,002, epsilon 0,05) | 52,392 | 55,629 |
-| LightGBM (2 hojas, lr 0,02, 2.000 árboles) | 52,531 | 55,957 |
-| HistGradientBoosting (profundidad 1, lr 0,05, 1.000 iteraciones) | 52,655 | 56,068 |
-| CatBoost (profundidad 3, lr 0,03, 800 iteraciones, l2 10) | 52,705 | 55,789 |
-| XGBoost (profundidad 1, lr 0,02, 2.000 árboles) | 52,705 | 55,967 |
-| Random Forest (max_features 0,5, hoja mínima 5) | 54,516 | 57,327 |
+**Decisiones tomadas**
+- **Rama lineal (GLM Tweedie y Lasso log + Duan): entran** el spline cúbico de `shipping_cost` (5 nudos por cuantiles del fold; se conserva también `shipping_cost` lineal) y la **raíz cuadrada de `margin`** (sustituye a `margin`). Salen de la selección hacia delante (H8c y luego H1c2). Se mantiene `log1p(weight_kg)` y `log1p(reviews)`.
+- **CatBoost: no entra ninguna variable nueva.** Se queda con la base de la Fase 3 (peso en bruto, categóricas nativas).
+- **Blend:** la combinación a llevar a la Fase 5 es **GLM con las variables nuevas + CatBoost base**, por media simple.
+- La configuración lineal es provisional hasta la Fase 5: con 7 columnas más de spline, el `alpha` fijo (1e-3) podría dejar de ser el mejor.
+- Los splines por variable (H8) y las variantes con raíz cuadrada (H1b2, H1c2) las añadí yo como control de la forma funcional **después de ver las bases**; no estaban en la lista original de hipótesis. Están marcadas como tales.
 
-- La web ordena los modelos como la CV: lineales y SVM en 55,4–55,6; boosters en 55,8–56,1; Random Forest el último. La CV mide bien.
-- Los boosters eligen árboles de 1–2 divisiones con muchas iteraciones, es decir, un modelo aditivo. Coincide con lo medido antes: el precio se explica sumando efectos de cada variable, y las interacciones apenas aportan.
-- El Ridge solo empata con la mezcla en la CV (52,220 frente a 52,173). Su ventaja en la web (0,19) entra en el ruido de un test de 2.000 filas.
-- Ningún algoritmo baja de 55,4 en la web: el error que queda son los picos de precio, que no se pueden anticipar con las variables.
-**Decisión (segunda):** se entrega el **Ridge** (alpha 3, 7 nodos, todas las variables, pendiente del peso por estación y categoría, Duan por marca): `submissions/submission_MatteoConcio.csv`, reproducible con `Fase6_Modelo_final.ipynb`. En la CV empata con la mezcla nueva y con el GLM Gamma (control: 52,105 frente a 52,098 y 52,104); se elige por ser un único modelo, más simple de explicar, y el que dio menos error en la comprobación en la web (55,436). Sustituida después por la combinación con la red neuronal (abajo).
-**Intentos de mejorar el Ridge (CV congelada, diferencias frente a él):** alpha {0,01–10} × nodos {5–10}: plano (mejor -0,019 ± 0,122); más nodos solo para el peso (8–15): mejor 10 nodos, -0,040 ± 0,121; Box-Cox en lugar de log (lambda 0,1–0,3, con la media de la distribución predictiva): peor (0,3: 52,365); pendientes extra (peso × marca, peso × material, envío × estación, margen × marca): entre -0,022 y 0,000. Mezclas con otros algoritmos: mejor Ridge 0,7 + LightGBM 0,3, -0,054 ± 0,154; Ridge + Gamma + SVM, -0,049 ± 0,155. Todo EMPATE. Los errores fuera de muestra de todos los modelos tienen correlación 0,986–0,998 con los del Ridge: fallan en los mismos productos, así que combinarlos no corrige nada.
+**Descartado (Δ medio de 15 pares frente a la base, negativo mejor; GLM / Lasso)**
+- `log(weight_kg)` en vez de `log1p`: +0,967 (1/15) / +1,200 (0/15).
+- weight × category: −0,018 (8/15) / −0,001 (5/15). brand × category: +0,161 (3/15) / +0,051 (7/15). margin × category: −0,005 (9/15) / +0,014. margin × brand: −0,035 (9/15) / −0,019 (7/15).
+- shipping_cost / weight_kg (log1p): +0,053 (3/15) / +0,053 (4/15).
+- Indicador discount > 0,18: +0,003 / +0,002 (≈ 0; es prácticamente `is_promo`, 99,8 % de coincidencia, ya descartada en F2). Precio efectivo log(1 − discount): −0,001 / +0,001.
+- Spline de `weight` (5 nudos): −0,036 (9/15) / +0,004; polinomio grado 2: −0,017 (11/15) / −0,013; grado 3: −0,015 (10/15) / −0,015. Ninguno cumple la regla.
+- Splines de rating (+0,051 / +0,025), de log1p(reviews) (+0,035 / +0,021) y de discount (+0,036 / +0,012): no aportan.
+- Cumplen la regla aislados pero quedan redundantes dentro de la combinación: `log1p(shipping_cost)` (H1b −0,158; 14/15), raíz de `shipping_cost` (H1b2 −0,152; 14/15), `log(margin)` (H1c −0,056; 11/15) y spline de `margin` (H8d −0,076; 13/15).
+- **CatBoost (Δ de la semilla 42, 5 pares):** log(w) +0,001, log1p(w) 0,000, log1p(shipping) −0,000, log(margin) +0,002 (los árboles son invariantes a transformaciones monótonas); weight × category (categoría|tramo de peso) +0,067; brand × category +0,152; shipping/weight +0,142; discount>0,18 +0,107; log(1 − discount) +0,297; margin × category (categoría|tramo de margin) −0,015; margin × brand +0,184. Ninguna llega a −0,05, así que no se confirmó ninguna en 3 semillas ni se probó combinación.
 
-**Afinado y combinación con red neuronal (3 de diciembre).** Búsqueda paso a paso desde el Ridge: en cada paso se evalúan los cambios de un hiperparámetro con las dos CV juntas (30 folds), se elige el mejor y se comprueba una vez en la web.
+**Métricas medidas (Colab; RMSE medio de folds ± std, semilla 42 / OOF; Δ pareado)**
+- Base GLM: 52,638 ± 4,402 (OOF 52,785; MAE 33,592; R² 0,5504); media de 3 semillas 52,601. Frente a `LR|directo` −1,208 (15/15).
+- **GLM final (spline shipping + raíz margin):** 52,305 ± 4,320 (OOF 52,448; MAE 33,354; R² 0,5561). Δ vs base: −0,333 / −0,339 / −0,329 (media −0,334; 15/15; std Δ 0,133). Δ vs `LR|directo` −1,541. **Semillas nuevas 7 y 2025: Δ −0,326 / −0,300 (media −0,313; 10/10).** El optimismo de la selección es ≈ 0,02 €.
+- COMBO_all (H1b+H1c+H1b2+H1c2+H8c+H8d): 52,321; Δ −0,315 (14/15); semillas nuevas −0,282 (10/10). Peor que la selección hacia delante: hay redundancia. En la selección hacia delante: H8c solo −0,250; + H1c2 −0,333; añadir después H8d (−0,321), H1b (−0,245) o H1b2 (−0,241) no mejora.
+- Aislados, GLM: H8c (spline shipping) −0,259 (15/15) es el mejor; H1c2 (raíz margin) −0,081 (13/15).
+- Lasso log + Duan: base 52,650 ± 4,492 (OOF 52,803); final 52,371 ± 4,459 (OOF 52,522); Δ −0,276 (15/15); semillas nuevas −0,272 (9/10). Entran las mismas variables: las conclusiones no dependen del modelo lineal.
+- CatBoost: base 52,847 ± 4,568 (OOF 53,005; MAE 33,894; R² 0,5471), reproduce la Fase 3 exactamente.
+- **Blend por media simple GLM + CatBoost (RMSE medio de folds, semillas 42 / 123 / 2024; Δ de 15 pares frente al blend base):** GLM base + CB base 52,366 / 52,485 / 52,388 (media 52,413; coincide con la Fase 3). **GLM final + CB base 52,301 / 52,414 / 52,320 (media 52,345; Δ −0,068; 12/15).** La mejora del GLM (−0,334) se diluye a una quinta parte en el blend porque CatBoost ya recoge parte de esa curvatura. (Con el GBR de sklearn como sustituto en el sandbox salió −0,078 en la semilla 42: la predicción era correcta.)
 
-| Paso | Cambio | CV 30 folds | Web |
-|---|---|---|---|
-| Base | Ridge alpha 3, 7 nodos | 52,162 | 55,436 |
-| 1 | 10 nodos para el peso | 52,124 | 55,434 |
-| 2 | + pendiente del margen por marca | 52,098 | 55,452 (no mejora) |
+**Sesgo en la cola y por category (OOF, semilla 42)**
+- GLM base → GLM final: RMSE OOF 52,785 → 52,448. Sesgo (pred − real) agrupando por precio real: >300 −103,8 → −105,8; >500 −269,2 → −275,3 (n=43); RMSE en >500 362,06 → 362,08; peso en el SSE de los >500 25,3 % → 25,6 %; predicción media en los >500 390,0 → 384,0 (real 659,2). **Las variables no corrigen ese sesgo.**
+- CatBoost base: RMSE OOF 53,005; sesgo >300 −111,3; >500 −306,5; predicción media en los >500 352,8; RMSE en >500 371,1 (26,3 % del SSE).
+- Calibración (agrupando por la predicción): pendiente de `real ~ pred` GLM 0,979 → 0,993; CatBoost 1,015. Sesgo en el 5 % de mayor predicción: GLM +3,5 → +2,1; CatBoost −2,5. Con pred > 300: GLM +3,8 (n=251) → −2,4 (n=240); CatBoost −10,9 (n=236). Los modelos están calibrados: el sesgo negativo «por precio real» es en gran parte un efecto de selección (al condicionar a un precio real alto, el ruido positivo está sobre-representado).
+- Simulación (modelo calibrado por construcción + ruido lognormal con σ=0,267 en escala log, 300 réplicas): GLM simulado sesgo >300 −81,3 y >500 −170,2 (n≈33; RMSE simulado 45,95) frente a observado −103,8, −269,2 (n=43; RMSE 52,79). CatBoost simulado −83,7 y −201,5 (RMSE 45,88) frente a observado −111,3 y −306,5. La selección explica una parte; el resto apunta a ruido con colas más pesadas que una lognormal.
+- Por category (RMSE; GLM base → final): Belleza 42,84 → 42,73; Deporte 60,20 → 59,82; Electrónica 61,05 → 60,92; Hogar 52,57 → 51,62 (la mayor mejora); Juguetes 47,89 → 47,92; Moda 45,58 → 45,35. Sesgo medio ≈ 0 (|sesgo| < 0,4 €). Electrónica sigue aportando el 27,7 % del SSE. CatBoost base: Belleza 42,42; Deporte 60,00; Electrónica 61,43; Hogar 52,37; Juguetes 49,59; Moda 45,77 (sesgo de −1,2 a +2,4 €).
 
-Después, otras familias y combinaciones sobre el Ridge del paso 1 (CV con 15 folds de la semilla 42):
+**Avisos**
+- La ganancia total de variables es pequeña: −0,334 € en el GLM y solo −0,068 € en el blend. Frente a la ventaja de ≈ 1,2 € del modelo log-log de la Fase 3, las variables no son la palanca principal.
+- Selección sobre las mismas semillas de CV: el optimismo medido con semillas nuevas es ≈ 0,02 € en el GLM. El −0,068 del blend no se ha confirmado con semillas nuevas.
+- La std entre folds (≈ 4,4) es común a todo; la comparación válida es la pareada.
+- Tiempos: la estimación inicial para CatBoost (55-70 min) era para el caso de confirmar varias hipótesis; como no se preseleccionó ninguna, tardó ≈ 33 min.
 
-| Modelo | CV | Web |
-|---|---|---|
-| Ridge 0,5 + SVM 0,25 + LightGBM 0,25 | 52,095 (30 folds) | 55,489 |
-| Ridge 0,7 + SVM 0,3 | 52,161 | 55,434 |
-| Ridge con pesos por categoría × canal (parecido al test) + SVM | 52,159 (ponderada) | 55,464 |
-| Huber (épsilon 2) | 52,181 | 55,498 |
-| Huber 0,7 + SVM 0,3 | 52,165 | 55,476 |
-| Red neuronal MLP (32 neuronas, alpha 1, 3 semillas) | 52,404 | 55,327 |
-| **Ridge 0,7 + MLP 0,3** | **52,151** | **55,324** |
+**Pasa a fases siguientes**
+- F5: ajustar `alpha` y `power` del GLM/Lasso con la configuración final (spline de shipping + raíz de margin); hiperparámetros de CatBoost (base, sin variables nuevas); pesos del blend; confirmar con otra semilla.
+- F5 (idea): apilar la predicción del GLM como entrada de CatBoost (stacking) en lugar de solo promediar, porque el GLM recoge la forma multiplicativa y CatBoost el resto.
+- Cola: el sesgo no se arregla con más variables; el siguiente paso útil es la pérdida/objetivo (ya medido en F3) o aceptar el ruido irreducible.
+- Subida a la web: pendiente decidir (ver sección 7).
 
-- Medido sin subir a la web: ElasticNet con todas las pendientes numérica × categórica (36): 52,741; SVM sobre las variables del Ridge: 53,6; Ridge + LightGBM sobre los residuos: empate; Ridge con pesos adversarios: peor (52,193).
-- Validación adversaria train contra test: AUC 0,506 (0,497 con etiquetas al azar). No hay desplazamiento que corregir.
-- CV de control de Ridge 0,7 + MLP 0,3: 52,038 (Ridge solo 52,067; Ridge 0,7 + SVM 0,3, 52,032). Frente al Ridge, -0,029 ± 0,123 (semilla 42) y -0,030 ± 0,104 (control): EMPATE. Repartos entre 0,8/0,2 y 0,6/0,4 dan prácticamente lo mismo.
-- Fichero: predicciones 54,09–628,92 €; generado por `Fase6_Modelo_final.ipynb`. Coincide con el comprobado en la web salvo diferencias menores de 10⁻¹³ € en 210 filas (redondeo al leer un CSV intermedio); no cambia el RMSE.
-**Decisión (tercera):** se entrega **0,7 Ridge (paso 1) + 0,3 MLP**. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,324). Parte de su ventaja en la web (0,11) es variación del test: en la CV la mejora sobre el Ridge es de unas centésimas. Sustituida después por la combinación con la EBM (abajo).
+### Fase 5: Ajuste de hiperparámetros y conjunto final
+-
 
-**Tercer modelo: EBM (3 y 5 de diciembre).** Sobre Ridge + MLP se prueban más hiperparámetros y familias. En cada ronda se elige por CV (15 folds de la semilla 42) y se comprueba en la web solo lo que la CV no deja peor.
+### Fase 6: Submission y validación
+- Pendiente el submission final (`submission_Manuel_Tijeras.csv`). Ver el registro de subidas en la sección 7.
 
-| Ronda | Modelo | CV | Web |
-|---|---|---|---|
-| Base | Ridge 0,7 + MLP 0,3 | 52,151 | 55,324 |
-| MLP | Ridge 0,6 + MLP 0,25 + SVM 0,15 | 52,153 | 55,348 |
-| MLP | Ridge 0,7 + MLP con 10 semillas 0,3 | 52,164 | 55,353 |
-| MLP | Ridge 0,6 + MLP alpha 3 0,25 + SVM 0,15 | 52,164 | 55,326 |
-| MLP | Ridge 0,6 + MLP alpha 0,3 0,25 + SVM 0,15 | 52,167 | 55,379 |
-| MLP | Ridge 0,6 + MLP 16 neuronas 0,25 + SVM 0,15 | 52,173 | 55,359 |
-| Hiperparámetros | Ridge alpha 1 + MLP tanh | 52,130 | 55,392 |
-| Hiperparámetros | Ridge alpha 1 + MLP | 52,133 | 55,360 |
-| Hiperparámetros | Ridge + MLP tanh | 52,143 | 55,355 |
-| Otras familias | Ridge 0,4 + GLM Poisson 0,3 + MLP 0,3 | 52,213 | 55,377 |
-| Otras familias | Ridge 0,4 + kernel RBF (Nystroem) 0,3 + MLP 0,3 | 52,189 | 55,449 |
-| EBM | Ridge 0,5 + EBM (4 bolsas) 0,2 + MLP 0,3 | 52,141 | 55,312 |
-| EBM | Ridge 0,55 + EBM (8 bolsas) 0,2 + MLP 0,25 | 52,134 | 55,324 |
-| EBM | Ridge 0,55 + EBM (4 bolsas) 0,2 + MLP 0,25 | 52,137 | 55,325 |
-| **EBM** | **Ridge 0,5 + EBM (8 bolsas) 0,2 + MLP 0,3** | **52,138** | **55,312** |
-| Últimos intentos | misma mezcla con Ridge alpha 1 | 52,129 | 55,339 |
-| Últimos intentos | + LightGBM aditivo 0,10 (cuatro modelos) | 52,131 | 55,347 |
-| Últimos intentos | + LightGBM entrenado en euros 0,10 | 52,130 | 55,344 |
-
-- EBM (*Explainable Boosting Machine*, librería `interpret`): GAM aprendido con boosting, sobre log(precio) con Duan por marca. Sola es peor que el Ridge (52,402 con 8 bolsas), y sus interacciones no aportan (con 4 bolsas: 52,435 sin interacciones, 52,460 con 10 y 52,453 con 20). Sus errores se parecen un 99,1 % a los del Ridge.
-- Medido sin subir a la web, todo EMPATE o peor:
-  - Hiperparámetros de la EBM: learning rate 0,01 y 0,05, 14 bolsas, hoja mínima 20; con 64 bins, peor (52,798 sola).
-  - Duan por categoría, por marca × categoría o global en lugar de por marca: 52,139–52,206.
-  - MLP: lr 3e-3, paciencia 50, lotes de 64, sobre las variables del Ridge (61,4).
-  - GLM Poisson y Tweedie solos: 53,12–53,32. Kernel RBF solo: 52,69–52,96.
-  - Modelos entrenados en euros: solos 53,09–53,61; sus errores se parecen un 96,6–97,8 % a los del Ridge.
-  - ExtraTrees y KNN: muy por detrás ya en el primer fold (61,1 y 62,7, frente a 56,7 del Ridge).
-- CV de control del modelo final: 52,029 (Ridge + MLP 52,038). Frente a la mezcla de la Fase 5: -0,189 ± 0,262 (10/15) con la semilla 42, EMPATE; -0,258 ± 0,249 (11/15) en la de control, MEJORA. Frente a Ridge + MLP: -0,014 ± 0,098 y -0,008 ± 0,104, EMPATE.
-- Fichero: predicciones 54,12–613,26 €, generado por `Fase6_Modelo_final.ipynb`. Es idéntico (mismo SHA-256) al comprobado en la web.
-**Decisión:** se entrega **0,5 Ridge + 0,2 EBM (8 bolsas) + 0,3 MLP**: `submissions/submission_MatteoConcio.csv`, el único fichero de `submissions/`. Está entre los mejores en las dos CV y es el que dio menos error en la comprobación en la web (55,312). Con 8 bolsas la EBM depende menos de la semilla que con 4. Todas las variantes de estas rondas quedan entre 55,31 y 55,45 en la web: las diferencias entre ellas son variación del test, no mejoras del modelo.
-
-### Fase 7: Memoria y vídeo (EN CURSO)
-- Memoria: un único documento Word que redacta el grupo, sin código, con los apartados del enunciado: portada (nombres y URL del vídeo), resumen, resultados del EDA, preprocesado, modelo y su rendimiento en validación, y dificultades y mejoras futuras. Las cifras salen de esta bitácora.
-- Vídeo: 5 partes de 2 minutos, una por persona, cada una enseñando su notebook en Colab. Parte 1 (introducción y EDA): grabada.
-- Pendiente: grabar las partes 2 a 5, montar el vídeo, subirlo a YouTube como «oculto» y poner la URL en la portada de la memoria.
+### Fase 7: Notebook final y guion del vídeo
+-
 
 ## 5. Descartado (con motivo)
-- GLM Poisson y Tweedie, kernel RBF, modelos entrenados en euros, ExtraTrees, KNN, Duan por grupos distintos de la marca y un cuarto modelo en la mezcla (3 y 5 de diciembre): ninguno mejora en la CV ni en la web.
-- Huber, ElasticNet con todas las pendientes, SVM sobre las variables del Ridge, Ridge + LightGBM sobre residuos y ponderar el train para parecerse al test (3 de diciembre): ninguno mejora en la CV.
-- XGBoost, CatBoost, HistGradientBoosting, Random Forest y SVM como modelo final (rejilla de 3 de diciembre): ninguno mejora a los lineales en la CV.
-- Mezcla Ridge + GradientBoosting (Fase 5) y ensamblados con boosters, SVM y RF (ampliación de la Fase 5): EMPATE.
-- Folds estratificados por tramos de precio y pérdidas robustas (Huber, error absoluto) (Fase 2): no mejoran; las robustas empeoran en la cola.
-- Eliminar outliers del train: el test tendrá casos parecidos; solo se reconsideraría si la CV demuestra mejora.
-- Eliminar filas con `material` faltante: el test también las tiene.
-- Usar `id` como predictora: es un identificador sin señal (corr -0,008).
-- "El log mejora la relación peso–precio": descartado, el log no mejora la correlación lineal (0,569 → 0,557 en el mejor caso). Solo simetriza el peso (asimetría 4,25 → 0,00) y es útil en el eje de los gráficos.
-- Remuestreo o pesos de clase (SMOTE, etc.): no aplican, es un problema de regresión.
+- Objetivo log sin corrección de sesgo con regresión lineal: RMSE CV 112,54 (destroza el RMSE al revertir).
+- Escribir el CSV en una carpeta del Mac: el acceso a `~/UCAM` fue denegado; las subidas a la web se hacen adjuntando el CSV construido dentro de la página.
+- (Fase 2) Conjunto C, log1p(weight_kg), ordinal numérico en lineales, indicador de faltante de material, recorte de price>500 y escalado en árboles: ver Fase 2.
+- (Fase 3) RF, ET, SVR, KNN, XGBoost, LightGBM, HistGB, CatBoost con pérdida Huber, Box-Cox/Yeo-Johnson, pérdidas robustas (Huber, absolute_error, Poisson), GLM con enlace log sin log1p(weight_kg), recorte de price>700: ver Fase 3.
+- (Fase 4) log(weight_kg) en vez de log1p, weight × category, brand × category, margin × category/brand, shipping_cost/weight_kg, indicador discount>0,18, precio efectivo log(1−discount), splines y polinomios de weight, splines de rating/reviews/discount en la rama lineal; ninguna variable nueva en CatBoost: ver Fase 4.
 
 ## 6. Pendiente / ideas por probar
-Las ideas que había aquí al empezar ya están medidas: error por tramo de precio, RMSE y MAE recalculados, folds estratificados y pérdidas robustas (Fase 2); log del peso y de las reseñas, ratio envío/peso e interacciones (fases 4 y 5); validación adversaria repetida (AUC 0,506 frente a 0,497 al azar) y efecto del desplazamiento de `category` y `channel`, con pesos que imitan el test (Fase 6). El nombre de la entrega es `submission_MatteoConcio.csv`.
+- (Hecho 2026-12-05) Ratios e interacciones en espacio log, en GLM y en CatBoost, y su efecto en el blend: ver Fase 4.
+- (Hecho 2026-12-04) LightGBM, XGBoost y CatBoost ejecutados en Colab; ver Fase 3.
+- Validación adversaria con otras semillas/modelos solo si algo cambia (ya hecha en Fase 1: AUC 0,52).
+- Modelos por segmento (Electrónica) y más trabajo sobre la cola. Nota de la Fase 4: el sesgo de −269 € en los precios >500 es en buena parte un efecto de selección (el modelo está calibrado por predicción: pendiente 0,98-0,99); no se corrige con variables.
+- Recorte de price>700: medido en Fase 3 y no adoptado; solo ayuda con objetivo directo en boosting.
+- Ideas para F5: re-ajustar `alpha`/`power` del GLM con el spline de shipping_cost; apilar (stacking) la predicción del GLM como entrada de CatBoost en lugar de solo promediar.
 
-**Pendiente:** portada de la memoria (nombres y URL del vídeo) y partes 2 a 5 del vídeo (Fase 7).
+## 7. Registro de subidas a la web (https://ic2526p1.streamlit.app/)
+Uso acordado: la web sí se usa para ajustar, pero con moderación (una subida por familia de modelos relevante, no por cada cambio pequeño; cada envío es público y lleva el nombre). Nombre: Manuel Tijeras. Modalidad: Presencial.
 
-**Ideas no probadas (mejoras futuras):**
-- Stacking con un metamodelo no lineal y mezcla en escala logarítmica.
-- Categóricas nativas en los boosters.
-- Variables nuevas que expliquen los picos de precio (el 1 % de filas con más error aporta el 39 % del error cuadrático y ninguna variable actual los anticipa).
+| Fecha | Modelo | RMSE web | RMSE CV | Notas |
+|---|---|---|---|---|
+| 2026-12-02 | Regresión lineal + one-hot (moda), entrenada con todo train | **56,535** | 54,25 | Predicciones redondeadas a 1 decimal (efecto despreciable). Web: n_user = 2000, pred 20,3–663; target del test: mín 42,18, máx 884,72. |
+| 2026-12-04 | GLM Tweedie p=1,5 log-link + log1p(weight_kg) (rama log-log, receta F2), entrenado con todo train | **55,484** | 52,785 (OOF) / 52,638 (media de folds) | Predicciones con 4 decimales; pred 58,8–719,8 (media 158,7). Web: n_user = 2000, target del test mín 42,18, máx 884,72. Gap CV→web ≈ +2,70 (OOF). |
+
+Lecturas:
+- La web da ~2,3 € más que la CV: la CV es un buen reflejo del test, algo optimista.
+- Referencia del ranking el 2026-12-02: mejor resultado real ≈ 52,709 (Alberto Conesa), después 53,68 y 53,96. Objetivo realista: bajar de 52,7. (La entrada "test2" con 19,99 parece una prueba.)
+- Con RMSE 56,54 ya se estaba por debajo del umbral de 57, con poco margen.
+- 2026-12-04, GLM log-log: web 55,484 frente a 56,535 de la regresión lineal (−1,05 €); en CV la mejora respecto a esa misma regresión lineal (OOF 54,255) es −1,47 €, así que la web recoge ≈70 % de la ganancia de CV. El gap CV→web sube de +2,28 (LR) a +2,70 (GLM): la CV es algo más optimista con el modelo log-log. Ya se está 1,5 € por debajo de 57. Distancia al mejor del ranking (≈52,709 el 2026-12-02): ≈2,8 €; la cola (target máx 884,72 vs pred máx 719,8) es la causa más probable de parte del gap, a vigilar en la Fase 4.
+- 2026-12-05, Fase 4: no se ha subido nada. Pendiente decidir si se sube ya el blend GLM final + CatBoost base (CV media de 3 semillas 52,345 frente a 52,413 del blend base; una mejora esperable en la web de solo décimas) o se espera al ajuste de la Fase 5.
