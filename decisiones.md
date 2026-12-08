@@ -1,7 +1,15 @@
 # Decisiones del proyecto: predicción de `price` (Práctica 1, Ingeniería del Conocimiento)
 
 > Bitácora viva. Se actualiza al cerrar cada fase. Si un dato se contradice con una fase posterior, manda la entrada más reciente.
-> Última actualización: 2026-12-05 (Fase 4 cerrada con CatBoost y blend ejecutados en Colab).
+> Última actualización: 2026-12-08 (Fase 6 cerrada: submission final generado, validado y puntuado en la web con 55,1763).
+
+## 0. Estado actual y siguiente paso (leer primero)
+- **Fases 1-6 cerradas. Toca la Fase 7 (notebook final, memoria y guion del vídeo).**
+- **Modelo final (decisión del alumno, 2026-12-08, por menor RMSE en la web):** `NNLS[ENET:3da3 + CB:6be0 + GLM:ebf5]` (spec_id `84ca2521`), entrenado con todo train. CV a 5 semillas 52,286 (OOF 52,453; MAE 33,448; R² 0,5569); **RMSE web 55,1763**.
+- **Submission final:** `submission_Manuel_Tijeras_Piñero.csv` (generado con `Fase6_Submission.ipynb` en Colab; sha1 296294d4c312276079257b9a840268245cc1f520). Validado (regla 12) y reproduce el CSV de la Fase 5 con diferencia máxima de 0,00005 € (redondeo). Subido a la web por el alumno el 2026-12-08: 55,1763.
+- Los CSV candidatos y las predicciones de test están en Drive (`/content/drive/MyDrive/UCAM_Fase5/`): `web_subs/`, `candidates/`, `test_preds/{spec_id}.npz`, `registry.jsonl`; el CSV final también en `UCAM_Fase5/final/`.
+- Ranking público el 2026-12-08: 55,0407 (Juan Aliaga, Jose Liria y Alberto Conesa v2, empatados), 55,1485 (test01), 55,1763 (Manuel Tijeras). Se ignora «test4» (19,99, una prueba). Distancia al primer puesto real: 0,1356 €. No queda señal aprovechable con estas variables (ver Fase 5, I0): no se prevén más mejoras de modelo.
+- Pendiente: Fase 7 (portada con la URL del vídeo [COMPLETAR], notebook final, guion de 10 min) y un solo punto de la Fase 5 por verificar en `fase5_resumen.csv` (ver Fase 5, hiperparámetros A–C).
 
 ## 1. Contexto fijo (del enunciado)
 - Problema: regresión. Predecir `price` (euros) de productos de e-commerce.
@@ -9,9 +17,9 @@
 - Métrica de evaluación: RMSE sobre el test oculto, escala original (euros). Menor es mejor. Usar el RMSE de la web como definitivo.
 - Umbral: un RMSE de 57 o inferior equivale a un 5. La nota máxima depende de los resultados de todos los grupos.
 - Reparto de nota: 80 % rendimiento, 20 % vídeo (máx. 10 min, YouTube "oculto").
-- Entrega: `submission_NombreAlumno.csv` (columnas `id`, `prediction`; una fila por id de test) + notebook .ipynb con portada (nombre y URL del vídeo).
-- Comprobación de puntuación: https://ic2526p1.streamlit.app/ .
-- Nombre para la web y el submission: **Manuel Tijeras**. Modalidad en la web: **Presencial** (siempre).
+- Entrega: `submission_NombreAlumno.csv` (columnas `id`, `prediction`; una fila por id de test) + notebook .ipynb con portada (nombre y URL del vídeo). El enunciado solo fija el prefijo `submission_` y «NombreAlumno»; no fija cómo escribir los apellidos.
+- Comprobación de puntuación: https://ic2526p1.streamlit.app/ (el enunciado la presenta como «Web de prueba puntuación» para comprobar resultados; no fija un límite de envíos).
+- Nombre para la web: **Manuel Tijeras**. Modalidad en la web: **Presencial** (siempre). Nombre del archivo final: **`submission_Manuel_Tijeras_Piñero.csv`** (elegido por el alumno, con la «ñ»).
 
 ## 2. Hechos verificados sobre los datos (fase 0, revisión inicial)
 - train: 8.000 filas x 16 columnas. test: 2.000 filas x 15 columnas (las mismas, sin `price`).
@@ -204,14 +212,87 @@ Regla de entrada (fijada antes de mirar los resultados): Δ medio de 15 pares < 
 - Cola: el sesgo no se arregla con más variables; el siguiente paso útil es la pérdida/objetivo (ya medido en F3) o aceptar el ruido irreducible.
 - Subida a la web: pendiente decidir (ver sección 7).
 
-### Fase 5: Ajuste de hiperparámetros y conjunto final
--
+### Fase 5: Ajuste de hiperparámetros, mejoras de modelado y conjunto final (CERRADA, 2026-12-08; ejecutada en Colab)
+Notebook: `Fase5_Ajuste.ipynb` (etapas A–I; versión final `Fase5_Ajuste_etapaI.ipynb`). Registro en Drive (`/content/drive/MyDrive/UCAM_Fase5/`): `registry.jsonl` (362 configuraciones, 903 resultados config × semilla, 2.434 líneas, ≈ 12,1 h de CPU, 16 sesiones), `folds/`, `oof/`, `test_preds/`, `web_subs/` (un CSV por configuración enviada), `candidates/`, `fase5_resumen.csv`, `fase5_ranking.csv`, `fase5_candidatos.csv`, `fase5_web_todas.csv`, `figs/f5_comparacion.png`. Entorno de las cifras (**Colab, fuente de verdad**): python 3.13.18, numpy 2.4.6, pandas 2.2.3, scipy 1.16.3, sklearn 1.6.1, catboost 1.2.10, xgboost 3.4.1, lightgbm 4.6.0.
+Protocolo: KFold(5, shuffle) con semillas 42 / 123 / 2024 (búsqueda y refinamiento) y 7 / 2025 (semillas nuevas, solo confirmación); preprocesado dentro del Pipeline; early stopping de CatBoost con un 10 % interno del entrenamiento del fold; pesos NNLS ajustados dentro del fold sobre predicciones fuera de muestra internas de los miembros (es decir, aprendidos solo de los datos de entrenamiento). Etapas: A rejilla gruesa (1 semilla) → B refinamiento con *successive halving* (3 semillas) → C confirmación a 5 semillas; D–I añadidas después con las mismas reglas y sin recalcular lo anterior (D función de varianza del GLM, E interacciones y smearing por grupo en el Elastic Net, F variantes del smearing por grupo y CatBoost con smearing por grupo, G combinación de ambas ideas, H modelo de varianza para el smearing, I diagnóstico de residuos y bagging de CatBoost).
+**La web decide** (decisión del alumno, 2026-12-05): cada configuración se reentrena con todo train y se envía a https://ic2526p1.streamlit.app/ (Manuel Tijeras, Presencial; **362 envíos públicos**, tope del notebook 800); la CV (5 semillas) mide el optimismo y vigila el ajuste al ruido de esas 2000 filas. Regla de selección fijada de antemano: de entre las configuraciones a menos de 0,05 € (`WEB_TOL`) de la mejor en la web, la más simple, con la CV como control.
 
-### Fase 6: Submission y validación
-- Pendiente el submission final (`submission_Manuel_Tijeras.csv`). Ver el registro de subidas en la sección 7.
+**Decisiones tomadas**
+- **Modelo final (decisión del alumno, 2026-12-08, por menor RMSE en la web):** `NNLS[ENET:3da3 + CB:6be0 + GLM:ebf5]` (spec 84ca2521). CV a 5 semillas 52,286 (OOF 52,453; MAE 33,448; R² 0,5569; por semilla 52,275 / 52,274 / 52,158 / 52,392 / 52,331); web **55,1763**. Frente al blend de la Fase 4 (GLM final + CatBoost base, 52,386 a 5 semillas): Δ −0,100 €, mejor en 19 de 25 pares.
+  - ENET:3da3 = Elastic Net alpha=5e-6, l1_ratio=0,01, log + smearing por grupo `brand_wt` (gsm_k=50) + interacciones marca × peso y marca × margen.
+  - CB:6be0 = CatBoost depth 6, lr 0,03, hasta 3000 iteraciones con early stopping, l2 20, random_strength 4, log + smearing por grupo `brand_wt` (residuos fuera de muestra; gsm_k 200 por defecto).
+  - GLM:ebf5 = GLM Tweedie power 2,0, alpha 0,02, variables de la Fase 4 + interacciones marca × peso y marca × margen.
+  - **Pesos NNLS del modelo final (entrenado con todo train, medidos en la Fase 6):** ENET 0,515607; CB 0,288500; GLM 0,198668; suma 1,002776. En la CV por fold varían.
+- Alternativas prácticamente equivalentes (todas ≤ 0,05 € en la web): `MEAN[ENET:3da3+CB:6be0+ENET:bded+GLM:ebf5]` (spec 61ce03f3; CV 52,254, web 55,179; media simple de cuatro, mejor CV) y `MEAN[ENET:3da3+CB:6be0]` (spec 9ae39168; CV 52,341; web 55,184; la que el notebook recomienda por simplicidad). Se eligió el NNLS por tener el menor RMSE en la web; los pesos del NNLS se aprenden de los datos de entrenamiento (con predicciones fuera de muestra internas), no se ajustan a mano por prueba y error. Las diferencias entre las tres son ruido (2000 filas).
+- Nueva técnica adoptada: **smearing por grupo** (factor de Duan por marca × tramo de peso, encogido hacia el global con `(n·f_g + k·f)/(n + k)`, calculado solo con el entrenamiento del fold; CatBoost con residuos fuera de muestra).
+- Nuevas variables (solo rama lineal): interacciones marca × peso y marca × margen.
+- Conjuntos: la media simple iguala o supera al NNLS en CV; NNLS gana en la web por 0,003 €.
 
-### Fase 7: Notebook final y guion del vídeo
--
+**Descartado (con medida)**
+- Función de varianza/pérdida del GLM (etapa D): power 3 claramente peor (RMSE CV 52,9–53,4 por semilla frente a ≈ 52,3); power 0 (cuadrática) igual o peor; power 2,5 empata con el mejor (web 55,332 frente a 55,338).
+- Smearing por 7 tramos de peso (`brand_wt6`), marca × categoría y categoría × peso: web 55,288 / 55,300 / 55,299, sin mejora; `gsm_k` 800 (55,300).
+- Modelo de varianza para el smearing (`vsm`, GLM Gamma de exp(e)): CV algo mejor en el Elastic Net (52,222–52,230) pero web peor (55,326–55,365 frente a 55,23–55,26); en CatBoost 52,874 en CV pero web 55,503 frente a 55,426. No se adopta.
+- Bagging de 3 semillas en CatBoost (etapa I): CV 52,829 frente a 52,891, pero web 55,536 (peor); los conjuntos con él no mejoran (web 55,221–55,258). No se adopta.
+- XGBoost, LightGBM, HistGB y GBR como miembros extra del blend: no (Δ +0,084 / +0,154 / +0,118 / +0,090). MLP: 52,884 (web 55,872), no entra en el conjunto final. STACK (GLM como entrada de CatBoost): 52,369 (web 55,333), sin mejora frente a la media simple.
+- Interacciones en el GLM solo: mejoran la CV (−0,05 a −0,06 €) pero la web es mixta (55,402 con power 1,5 frente a 55,394; 55,303 con power 2,0 frente a 55,338).
+
+**Métricas medidas**
+- Mejor en la web: **55,1763** (empate técnico de varios NNLS; el elegido es el de 3 miembros, `84ca2521`), partiendo de 55,28 antes de las etapas D–I. Distancia al ranking público (2026-12-06): 0,1356 € al 2.º (Alberto Conesa v2, 55,0407) y 0,0278 € al 3.º (test01, 55,1485). Se ignora el 1.º (19,99, una prueba).
+- Mejor en CV: `ENET vsm=3,0 + interacciones` 52,222 (web 55,326): CV y web no coinciden en los más finos. Correlación de rangos CV–web (Spearman) 0,51 entre candidatos casi empatados; gap web − OOF medio **+2,821 €** (std 0,107; 229 candidatos exportados). El mejor en CV está a ≤ 0,5 € del mejor en la web: la web es coherente con la CV.
+- Optimismo de la búsqueda (12 mejores): la semilla de búsqueda (42) es optimista en +0,037 € respecto a las otras 4 y en +0,111 € respecto a las 2 nuevas (7, 2025). Ganadora a 5 semillas: s42 52,196 → semillas nuevas 52,302.
+- **Diagnóstico de residuos (I0):** el mejor conjunto tiene un residuo en logaritmo con desviación 0,265. Un HistGB (CV de segundo nivel, semilla 777) no predice ese residuo: R² −0,0128 frente a −0,0076 ± 0,0025 de un control con el residuo barajado. Corregir con él empeora el RMSE (Δ +0,082 con k = 0,25; +0,232 con 0,5; +0,720 con 1). R² de la heterocedasticidad (residuo²) +0,0149. Variables con más información residual: brand (0,0023) y season (0,0018). **Conclusión: con estas variables no queda señal aprovechable; el resto es ruido.**
+- Etapa E: smearing por grupo en el Elastic Net 52,325 → 52,285 (mejor en las 5 semillas, de −0,03 a −0,05 €); web 55,343 → 55,256. Etapa F: CatBoost con smearing por grupo 52,914 → 52,891 (web 55,520 → 55,426). Con las dos ideas juntas (ENET:3da3) CV 52,250 y web 55,232.
+- Mejor por familia a 5 semillas (CV / web): ENET 52,222 / 55,326 (vsm) y 52,250 / 55,232 (3da3); GLM con interacciones 52,259 / 55,402; STACK 52,369 / 55,333; CatBoost 52,745 / 55,536 (bagging) y 52,814 / 55,426 (smearing por grupo); MLP 52,884 / 55,872.
+- **Mejores hiperparámetros de las etapas A–C y espacio de búsqueda** (salidas ejecutadas en Colab guardadas en `Fase5_Ajuste.ipynb`; RMSE CV = media de folds; «web» = RMSE en la web):
+  - *Espacio de búsqueda (etapa A, 1 semilla):* GLM Tweedie: power {1,0; 1,2; 1,35; 1,5; 1,65; 1,8; 2,0} × alpha {1e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2, 1e-1}. Elastic Net (log + Duan): alpha {1e-5, 3e-5, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2} × l1_ratio {0,05; 0,2; 0,5; 0,8; 1,0}. MLP: arquitectura {[32], [64], [64,32], [128,64], [64,32,16]}, activación {relu, tanh}, alpha {1e-4…1e-1}, lr {1e-3, 3e-3, 1e-2}. CatBoost (parada temprana, hasta 3000 iteraciones): depth {4, 6, 8}, learning_rate {0,03; 0,05; 0,08}, l2_leaf_reg {1, 3, 6, 10, 20}, random_strength {0,3; 1; 2; 4}, bootstrap/bagging_temperature {por defecto; Bayesian 0 / 0,5 / 1 / 3}, one_hot_max_size {2, 4, 7}, border_count {32, 64, 128, 254}. Etapa B: refinamiento alrededor de lo mejor con *successive halving* en 3 semillas (42, 123, 2024; hasta 10 vecinos nuevos de CatBoost). Etapa C: confirmación de 12 finalistas con 5 semillas (42, 123, 2024, 7, 2025).
+  - *GLM Tweedie:* A: mejor power 2,0, alpha 0,01 (web 55,352; CV s42 52,333). B (3 semillas): **power 2,0, alpha 0,02** (CV 52,319; por semilla 52,361 / 52,418 / 52,179; web 55,338); a 5 semillas 52,366. Muy cerca: power 2,0 con alpha 0,015 (52,302 en 3 semillas, web 55,341) y power 1,9 con alpha 0,03 (52,312; web 55,342). El control de la Fase 4 (power 1,5, alpha 1e-3) da 52,318 a 5 semillas pero 55,394 en la web.
+  - *Elastic Net (log + Duan):* A: alpha 1e-5, l1_ratio 0,05 (CV s42 52,335; web 55,343); el l1_ratio apenas importa (0,05–1,0 dan 52,335–52,336). B: **alpha 5e-6** con l1_ratio 0,01–0,15 idénticos (CV 3 semillas 52,278; por semilla 52,335 / 52,365 / 52,134; web 55,343); a 5 semillas 52,325. Se eligió l1_ratio 0,01.
+  - *CatBoost (log + Duan; categóricas nativas):* A (por pasos: profundidad × learning rate, l2, random_strength, bagging, one-hot, border): **depth 6, learning_rate 0,03, l2_leaf_reg 20, random_strength 4**, con parada temprana (CV s42 52,715 frente a 52,847 de la base: Δ −0,132; web 55,520). B (3 semillas): 52,794 (52,715 / 52,972 / 52,696); depth 5 casi igual (52,762; web 55,555). Bagging Bayesian, one_hot_max_size y border_count no mejoraron (web 55,576–55,644).
+  - *MLP (no entra en el conjunto final):* A: hidden [128,64], tanh, alpha 0,1, lr 1e-3 (CV s42 53,115; web 56,068). B: alpha 0,2, lr 5e-4 (3 semillas 52,849; web 55,872).
+  - [VERIFICAR en `fase5_resumen.csv`] Los ganadores de CatBoost (l2_leaf_reg 20, random_strength 4, learning_rate 0,03) y de GLM (power 2,0) están en el borde de la rejilla de la etapa A: comprobar si la etapa B exploró valores más allá de 20 y 4. Las diferencias entre vecinos son ≤ 0,1 € de CV y ≤ 0,05 € en la web: ruido.
+
+**Avisos**
+- Seleccionar entre cientos de candidatos con la web equivale a elegir sobre el test: las diferencias de ≤ 0,05 € entre candidatos son ruido (2000 filas) y la mejora en la web puede estar parcialmente ajustada a esas filas. Declararlo en la memoria y en el vídeo.
+- La ganancia de las etapas D–I es de ≈ 0,1 € en la web; el techo parece ser el ruido de los precios altos (el 0,5 % de filas con precio > 500 aporta ≈ 26 % del error cuadrático).
+- Los CSV de `candidates/` y `web_subs/` son candidatos; el submission final se generó y validó en la Fase 6.
+
+**Pasa a fases siguientes**
+- F6 (hecha): submission final con `NNLS[ENET:3da3 + CB:6be0 + GLM:ebf5]` entrenado con todo train.
+- F7: notebook final y guion del vídeo: contar el camino ajustar → combinar → variables → corrección del sesgo logarítmico, la comprobación de residuos (I0) y el aviso de la web.
+
+### Fase 6: Submission y validación (CERRADA, 2026-12-08; ejecutada en Colab con `Fase6_Submission.ipynb`)
+Notebook: `Fase6_Submission.ipynb` (celdas listas para un Colab nuevo; se ejecuta de arriba abajo). Entorno de las cifras (**Colab, fuente de verdad**, las mismas versiones de la Fase 5): python 3.13.18, numpy 2.4.6, pandas 2.2.3, scipy 1.16.3, sklearn 1.6.1, catboost 1.2.10. Semillas: CAND_SEED = 42; INNER_SEED = 42; early stopping de CatBoost con el 10 % del entrenamiento (100 rondas).
+
+**Decisiones tomadas**
+- Vía (b): notebook autocontenido que reentrena los tres modelos con todo train (8.000 filas) y calcula los pesos NNLS con las predicciones fuera de muestra internas (CV interna de 4 folds); `id` no se usa; el test no interviene en los pesos. El CSV exacto de la Fase 5 (`test_preds/84ca2521.npz`, `web_subs/84ca2521.csv`) se usó como control (vía (a)).
+- Definiciones idénticas a la Fase 5, comprobadas por hash (spec_id): ENET 3da3310d, CB 6be04391, GLM ebf54c0c, NNLS 84ca2521. Si un hash no coincide, el notebook se detiene.
+- Nombre del archivo: `submission_Manuel_Tijeras_Piñero.csv` (el enunciado solo fija `submission_NombreAlumno.csv`).
+- Modelo final (spec 84ca2521) sin cambios: no se reabre la búsqueda ni se prueban más modelos (decisión del alumno).
+
+**Hiperparámetros finales**
+- ENET:3da3: Elastic Net alpha 5e-06, l1_ratio 0,01, smearing por grupo `brand_wt` (gsm_k 50), interacciones `brand:weight_kg` y `brand:margin`; objetivo log estandarizado + variables de la Fase 4 (log1p(weight_kg), spline de shipping_cost, raíz de margin, log1p(reviews)).
+- CB:6be0: CatBoost depth 6, learning_rate 0,03, iterations 3000 con early stopping (final: 1.314 iteraciones; mejor iteración interna 1.194, ×1,1), l2_leaf_reg 20, random_strength 4, objetivo log + smearing por grupo `brand_wt` (gsm_k 200 por defecto) con residuos fuera de muestra; categóricas nativas.
+- GLM:ebf5: Tweedie power 2,0, alpha 0,02, enlace log, mismas variables de la Fase 4 + interacciones `brand:weight_kg` y `brand:margin`.
+
+**Pesos NNLS (todo train)**: ENET 0,515607; CB 0,288500; GLM 0,198668; suma 1,002776.
+
+**Validación (regla 12)**: columnas exactas `id`, `prediction`; 2.000 filas; mismo conjunto de ids que test-1.csv; sin duplicados; sin NaN ni valores no finitos; predicciones 52,9966–650,7276 (media 159,0069; train: 29,96–1.238,25, media 158,00); `id` fuera de las predictoras; CSV releído coincide. sha1 del CSV: 296294d4c312276079257b9a840268245cc1f520. El archivo adjuntado por el alumno (comprobado aparte) tiene el mismo sha1.
+
+**Reproducción de la Fase 5**: máx |diff| 0,000000 € frente a `test_preds/84ca2521.npz`; máx |diff| 0,00005 € (redondeo a 4 decimales) frente a `candidates/G_R02_NNLS_84ca2521.csv` y `web_subs/84ca2521.csv`. Resultado en la web del CSV nuevo: **55,1763** (subido por el alumno el 2026-12-08), igual que el de la Fase 5.
+
+**Descartado en esta fase**
+- Reabrir la búsqueda o probar más modelos.
+- Subir el CSV desde el entorno de Claude: el selector de archivos del navegador integrado corre en el ordenador del alumno; lo subió él. Claude dejó rellenos nombre y modalidad (Presencial) en el formulario, pero el envío efectivo fue el del alumno.
+
+**Avisos**
+- Seleccionar entre 362 candidatos con la web equivale a elegir sobre el test (diferencias ≤ 0,05 € son ruido); declararlo en memoria y vídeo.
+- Un envío más con este CSV no aporta información nueva: la reproducción es exacta.
+
+**Pasa a la Fase 7**: notebook final (portada con la URL del vídeo: [COMPLETAR]), memoria y guion de 10 min. Borrador de memoria de la Fase 6 en `claude/Fase6_memoria_borrador.md`.
+
+### Fase 7: Notebook final y guion del vídeo (PENDIENTE)
+- Notebook único con portada (nombre y URL del vídeo), resumen, EDA, preprocesado, modelo y validación, dificultades y mejoras futuras. Borradores de memoria por fase en `claude/` del proyecto (Fases 3 a 6).
+- Guion de 10 minutos: EDA → preprocesado → entrenamiento y validación (con el camino de la Fase 5 y el aviso de la web) → resultados y generación del CSV.
 
 ## 5. Descartado (con motivo)
 - Objetivo log sin corrección de sesgo con regresión lineal: RMSE CV 112,54 (destroza el RMSE al revertir).
@@ -219,26 +300,33 @@ Regla de entrada (fijada antes de mirar los resultados): Δ medio de 15 pares < 
 - (Fase 2) Conjunto C, log1p(weight_kg), ordinal numérico en lineales, indicador de faltante de material, recorte de price>500 y escalado en árboles: ver Fase 2.
 - (Fase 3) RF, ET, SVR, KNN, XGBoost, LightGBM, HistGB, CatBoost con pérdida Huber, Box-Cox/Yeo-Johnson, pérdidas robustas (Huber, absolute_error, Poisson), GLM con enlace log sin log1p(weight_kg), recorte de price>700: ver Fase 3.
 - (Fase 4) log(weight_kg) en vez de log1p, weight × category, brand × category, margin × category/brand, shipping_cost/weight_kg, indicador discount>0,18, precio efectivo log(1−discount), splines y polinomios de weight, splines de rating/reviews/discount en la rama lineal; ninguna variable nueva en CatBoost: ver Fase 4.
+- (Fase 5) power 0 y 3 del GLM, smearing por 7 tramos de peso / marca × categoría / categoría × peso, modelo de varianza (`vsm`) para el smearing, bagging de semillas en CatBoost, MLP y STACK como miembros finales, XGBoost/LightGBM/HistGB/GBR como extras del blend, corrección con un modelo de segundo nivel sobre los residuos: ver Fase 5.
+- (Fase 6) Reabrir la búsqueda o probar más modelos; subir el CSV desde el entorno de Claude: ver Fase 6.
 
 ## 6. Pendiente / ideas por probar
 - (Hecho 2026-12-05) Ratios e interacciones en espacio log, en GLM y en CatBoost, y su efecto en el blend: ver Fase 4.
 - (Hecho 2026-12-04) LightGBM, XGBoost y CatBoost ejecutados en Colab; ver Fase 3.
+- (Hecho 2026-12-08) Re-ajustar `alpha`/`power` del GLM con el spline de shipping_cost y apilar (stacking) el GLM con CatBoost: ver Fase 5 (el stacking no mejora a la media simple).
+- (Hecho 2026-12-08) Submission final generado, validado y puntuado: ver Fase 6.
 - Validación adversaria con otras semillas/modelos solo si algo cambia (ya hecha en Fase 1: AUC 0,52).
-- Modelos por segmento (Electrónica) y más trabajo sobre la cola. Nota de la Fase 4: el sesgo de −269 € en los precios >500 es en buena parte un efecto de selección (el modelo está calibrado por predicción: pendiente 0,98-0,99); no se corrige con variables.
+- No exploradas por falta de señal (ver I0 de la Fase 5): modelos por segmento (Electrónica) y trabajo específico sobre la cola; solo se retomarían con variables nuevas. Nota de la Fase 4: el sesgo de −269 € en los precios >500 es en buena parte un efecto de selección (el modelo está calibrado por predicción: pendiente 0,98-0,99).
 - Recorte de price>700: medido en Fase 3 y no adoptado; solo ayuda con objetivo directo en boosting.
-- Ideas para F5: re-ajustar `alpha`/`power` del GLM con el spline de shipping_cost; apilar (stacking) la predicción del GLM como entrada de CatBoost en lugar de solo promediar.
+- Mejoras futuras para la memoria: más variables del producto, un modelo específico para la cola de precios altos, validación con un test realmente independiente.
+- Por verificar (Fase 5): si la etapa B exploró l2_leaf_reg > 20 y random_strength > 4 en CatBoost (`fase5_resumen.csv`).
 
 ## 7. Registro de subidas a la web (https://ic2526p1.streamlit.app/)
-Uso acordado: la web sí se usa para ajustar, pero con moderación (una subida por familia de modelos relevante, no por cada cambio pequeño; cada envío es público y lleva el nombre). Nombre: Manuel Tijeras. Modalidad: Presencial.
+Uso: hasta la Fase 4 se subía con moderación (una subida por familia relevante). En la Fase 5 (decisión del alumno, 2026-12-05) la web pasó a ser el criterio de selección con envío automático (Playwright desde Colab): 362 envíos públicos con nombre Manuel Tijeras y modalidad Presencial. Nombre: Manuel Tijeras. Modalidad: Presencial.
 
 | Fecha | Modelo | RMSE web | RMSE CV | Notas |
 |---|---|---|---|---|
 | 2026-12-02 | Regresión lineal + one-hot (moda), entrenada con todo train | **56,535** | 54,25 | Predicciones redondeadas a 1 decimal (efecto despreciable). Web: n_user = 2000, pred 20,3–663; target del test: mín 42,18, máx 884,72. |
 | 2026-12-04 | GLM Tweedie p=1,5 log-link + log1p(weight_kg) (rama log-log, receta F2), entrenado con todo train | **55,484** | 52,785 (OOF) / 52,638 (media de folds) | Predicciones con 4 decimales; pred 58,8–719,8 (media 158,7). Web: n_user = 2000, target del test mín 42,18, máx 884,72. Gap CV→web ≈ +2,70 (OOF). |
+| 2026-12-05 a 2026-12-07 | Fase 5, etapas A–I: 362 configuraciones (GLM, ENET, CB, MLP, STACK, MEAN, NNLS) | mejor **55,1763** (`NNLS[ENET:3da3+CB:6be0+GLM:ebf5]`) | 52,286 (5 semillas) | Detalle por configuración en `fase5_web_todas.csv` (Drive). Gap medio web − OOF +2,821 (std 0,107). Antes de las etapas D–I, el mejor era 55,2823 (`MEAN[CB+GLM+ENET]`). |
+| 2026-12-08 | Fase 6, `submission_Manuel_Tijeras_Piñero.csv`: `NNLS[ENET:3da3+CB:6be0+GLM:ebf5]` reentrenado en `Fase6_Submission.ipynb` | **55,1763** | 52,286 (5 semillas) | Subido por el alumno (aparece como «Manuel Tijeras submission», 2.000 IDs, 11:22:10 UTC). Idéntico al envío de la Fase 5 (diferencia ≤ 0,00005 €). |
 
 Lecturas:
-- La web da ~2,3 € más que la CV: la CV es un buen reflejo del test, algo optimista.
-- Referencia del ranking el 2026-12-02: mejor resultado real ≈ 52,709 (Alberto Conesa), después 53,68 y 53,96. Objetivo realista: bajar de 52,7. (La entrada "test2" con 19,99 parece una prueba.)
-- Con RMSE 56,54 ya se estaba por debajo del umbral de 57, con poco margen.
-- 2026-12-04, GLM log-log: web 55,484 frente a 56,535 de la regresión lineal (−1,05 €); en CV la mejora respecto a esa misma regresión lineal (OOF 54,255) es −1,47 €, así que la web recoge ≈70 % de la ganancia de CV. El gap CV→web sube de +2,28 (LR) a +2,70 (GLM): la CV es algo más optimista con el modelo log-log. Ya se está 1,5 € por debajo de 57. Distancia al mejor del ranking (≈52,709 el 2026-12-02): ≈2,8 €; la cola (target máx 884,72 vs pred máx 719,8) es la causa más probable de parte del gap, a vigilar en la Fase 4.
-- 2026-12-05, Fase 4: no se ha subido nada. Pendiente decidir si se sube ya el blend GLM final + CatBoost base (CV media de 3 semillas 52,345 frente a 52,413 del blend base; una mejora esperable en la web de solo décimas) o se espera al ajuste de la Fase 5.
+- La web da ~2,3–2,8 € más que la CV: la CV es un buen reflejo del test, algo optimista, y el gap es estable entre modelos (std 0,11).
+- Ranking público: el 2026-12-06 el 2.º era Alberto Conesa v2 con 55,0407 y el 3.º test01 con 55,1485 (el 1.º, «test4» 19,99, parece una prueba). El 2026-12-08: 55,0407 (Juan Aliaga, Jose Liria y Alberto Conesa v2, empatados), 55,1485 (test01), 55,1763 (Manuel Tijeras), 55,2645 (p2, Javier Sarabia3, otros). La referencia anterior de ≈ 52,709 (2026-12-02) está obsoleta. Con 55,1763 el modelo final queda a 0,1356 € del primer puesto real.
+- Con RMSE 55,18 se está 1,8 € por debajo del umbral de 57 (nota 5); la nota máxima depende de los demás grupos.
+- Con 362 envíos, seleccionar por la web es seleccionar sobre el test: diferencias de ≤ 0,05 € entre candidatos son ruido. Declararlo en la memoria y en el vídeo.
+- Envío final de la Fase 6 registrado (2026-12-08): 55,1763, igual que el de la Fase 5.
